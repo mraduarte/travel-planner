@@ -1,4 +1,22 @@
-import { char, index, pgTable, text, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  char,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -48,3 +66,189 @@ export const refreshTokens = pgTable(
 export type UserRow = typeof users.$inferSelect;
 export type NewUserRow = typeof users.$inferInsert;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
+
+/* ───────────── Fase 1: viagens, destinos e lugares ───────────── */
+
+export const tripStatus = pgEnum('trip_status', [
+  'PLANNING',
+  'CONFIRMED',
+  'IN_PROGRESS',
+  'COMPLETED',
+]);
+export const travelStyle = pgEnum('travel_style', ['ECONOMIC', 'INTERMEDIATE', 'COMFORT']);
+export const priceSource = pgEnum('price_source', ['API_QUOTE', 'ESTIMATE', 'MANUAL', 'CONFIRMED']);
+
+export const trips = pgTable(
+  'trips',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 120 }).notNull(),
+    description: text('description'),
+    coverImageUrl: text('cover_image_url'),
+    startDate: date('start_date'),
+    endDate: date('end_date'),
+    plannedDays: integer('planned_days'),
+    travelers: integer('travelers').notNull().default(1),
+    budgetAmount: numeric('budget_amount', { precision: 12, scale: 2 }),
+    currency: char('currency', { length: 3 }).notNull().default('BRL'),
+    travelStyle: travelStyle('travel_style'),
+    status: tripStatus('status').notNull().default('PLANNING'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('trips_user_idx').on(table.userId)],
+);
+
+/** País dentro de uma viagem. Dados do país (nome, moeda, idioma) vêm da referência ISO, não do banco. */
+export const tripCountries = pgTable(
+  'trip_countries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    countryCode: char('country_code', { length: 2 }).notNull(),
+    position: varchar('position', { length: 64 }).notNull(),
+    arrivalDate: date('arrival_date'),
+    departureDate: date('departure_date'),
+    plannedDays: integer('planned_days'),
+    budgetAmount: numeric('budget_amount', { precision: 12, scale: 2 }),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [
+    unique('trip_countries_trip_country_uq').on(table.tripId, table.countryCode),
+    index('trip_countries_trip_idx').on(table.tripId),
+  ],
+);
+
+export const tripCities = pgTable(
+  'trip_cities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripCountryId: uuid('trip_country_id')
+      .notNull()
+      .references(() => tripCountries.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 120 }).notNull(),
+    lat: doublePrecision('lat'),
+    lng: doublePrecision('lng'),
+    providerRef: varchar('provider_ref', { length: 120 }),
+    position: varchar('position', { length: 64 }).notNull(),
+    arrivalDate: date('arrival_date'),
+    departureDate: date('departure_date'),
+    plannedNights: integer('planned_nights'),
+    budgetAmount: numeric('budget_amount', { precision: 12, scale: 2 }),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('trip_cities_country_idx').on(table.tripCountryId)],
+);
+
+/** Categorias de lugares: as padrão (slug preenchido) são criadas para cada usuário no primeiro uso. */
+export const placeCategories = pgTable(
+  'place_categories',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    slug: varchar('slug', { length: 40 }),
+    name: varchar('name', { length: 60 }).notNull(),
+    color: char('color', { length: 7 }).notNull(),
+    icon: varchar('icon', { length: 40 }).notNull().default('map-pin'),
+    ...timestamps,
+  },
+  (table) => [
+    unique('place_categories_user_slug_uq').on(table.userId, table.slug),
+    index('place_categories_user_idx').on(table.userId),
+  ],
+);
+
+export const places = pgTable(
+  'places',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    cityId: uuid('city_id').references(() => tripCities.id, { onDelete: 'set null' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => placeCategories.id, { onDelete: 'restrict' }),
+    name: varchar('name', { length: 200 }).notNull(),
+    description: text('description'),
+    address: varchar('address', { length: 400 }),
+    lat: doublePrecision('lat'),
+    lng: doublePrecision('lng'),
+    providerRef: varchar('provider_ref', { length: 120 }),
+    website: text('website'),
+    bookingUrl: text('booking_url'),
+    photoUrl: text('photo_url'),
+    openingHours: varchar('opening_hours', { length: 400 }),
+    rating: numeric('rating', { precision: 2, scale: 1 }),
+    priceLevel: smallint('price_level'),
+    entryPrice: numeric('entry_price', { precision: 12, scale: 2 }),
+    entryCurrency: char('entry_currency', { length: 3 }),
+    entryPriceSource: priceSource('entry_price_source'),
+    visitMinutes: integer('visit_minutes'),
+    isFavorite: boolean('is_favorite').notNull().default(false),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [
+    index('places_trip_idx').on(table.tripId),
+    index('places_city_idx').on(table.cityId),
+    index('places_category_idx').on(table.categoryId),
+  ],
+);
+
+export const placeLists = pgTable(
+  'place_lists',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 80 }).notNull(),
+    color: char('color', { length: 7 }).notNull().default('#1D5A57'),
+    ...timestamps,
+  },
+  (table) => [index('place_lists_trip_idx').on(table.tripId)],
+);
+
+export const placeListItems = pgTable(
+  'place_list_items',
+  {
+    listId: uuid('list_id')
+      .notNull()
+      .references(() => placeLists.id, { onDelete: 'cascade' }),
+    placeId: uuid('place_id')
+      .notNull()
+      .references(() => places.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.listId, table.placeId] })],
+);
+
+/** Respostas de fornecedores externos, para economizar cota e funcionar quando eles caem. */
+export const providerCache = pgTable(
+  'provider_cache',
+  {
+    key: varchar('key', { length: 255 }).primaryKey(),
+    provider: varchar('provider', { length: 40 }).notNull(),
+    payload: jsonb('payload').notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('provider_cache_expires_idx').on(table.expiresAt)],
+);
+
+export type TripRow = typeof trips.$inferSelect;
+export type TripCountryRow = typeof tripCountries.$inferSelect;
+export type TripCityRow = typeof tripCities.$inferSelect;
+export type PlaceCategoryRow = typeof placeCategories.$inferSelect;
+export type PlaceRow = typeof places.$inferSelect;
+export type PlaceListRow = typeof placeLists.$inferSelect;

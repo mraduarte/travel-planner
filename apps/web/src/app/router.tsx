@@ -5,6 +5,7 @@ import { RegisterPage } from '@/features/auth/register-page';
 import { RedirectIfAuthenticated, RequireAuth } from '@/features/auth/route-guards';
 import { TripsPage } from '@/features/trips/trips-page';
 import { NotFoundPage } from './not-found-page';
+import { RouteError } from './route-error';
 
 export const routes = [
   {
@@ -19,9 +20,38 @@ export const routes = [
     children: [
       {
         element: <AppLayout />,
+        errorElement: <RouteError />,
         children: [
           { path: '/', element: <Navigate to="/viagens" replace /> },
           { path: '/viagens', element: <TripsPage /> },
+          {
+            // Telas da viagem carregam sob demanda para manter o primeiro carregamento leve.
+            path: '/viagens/:tripId',
+            lazy: async () => ({
+              Component: (await import('@/features/trips/trip-layout')).TripLayout,
+            }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('@/features/trips/pages/overview-page')).OverviewPage,
+                }),
+              },
+              {
+                path: 'destinos',
+                lazy: async () => ({
+                  Component: (await import('@/features/destinations/destinations-page'))
+                    .DestinationsPage,
+                }),
+              },
+              {
+                path: 'lugares',
+                lazy: async () => ({
+                  Component: (await import('@/features/places/places-page')).PlacesPage,
+                }),
+              },
+            ],
+          },
         ],
       },
     ],

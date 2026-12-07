@@ -1,0 +1,181 @@
+import { travelStyleLabels } from '@travel/contracts';
+import { ArrowRight, CalendarClock, Lightbulb, MapPinned } from 'lucide-react';
+import { Link } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { formatMoney, plural } from '@/lib/format';
+import { useTripContext } from '../trip-layout';
+
+export function OverviewPage() {
+  const { trip } = useTripContext();
+  const cities = trip.destinations.flatMap((c) => c.cities);
+  const budget = formatMoney(trip.budgetAmount, trip.currency);
+  const perPerson =
+    trip.budgetAmount && trip.travelers > 1
+      ? formatMoney(Number(trip.budgetAmount) / trip.travelers, trip.currency)
+      : null;
+
+  const suggestions = [
+    trip.destinations.length === 0
+      ? { text: 'Adicione o primeiro país da viagem.', to: 'destinos' }
+      : null,
+    trip.destinations.some((c) => c.cities.length === 0)
+      ? { text: 'Há países sem cidades. Adicione onde vai ficar.', to: 'destinos' }
+      : null,
+    cities.some((c) => c.nights === null)
+      ? {
+          text: `${plural(cities.filter((c) => c.nights === null).length, 'cidade está', 'cidades estão')} sem noites definidas.`,
+          to: 'destinos',
+        }
+      : null,
+    !trip.budgetAmount
+      ? { text: 'Defina um orçamento total para acompanhar os gastos depois.', to: null }
+      : null,
+    trip.placeCount === 0 && cities.length > 0
+      ? { text: 'Explore lugares perto das cidades e salve na wishlist.', to: 'lugares' }
+      : null,
+  ].filter((s): s is { text: string; to: string | null } => s !== null);
+
+  const stats = [
+    { label: 'Dias', value: trip.days ?? 'A definir' },
+    { label: 'Países', value: trip.destinations.length },
+    { label: 'Cidades', value: cities.length },
+    { label: 'Lugares salvos', value: trip.placeCount },
+  ];
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="space-y-8">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-contour bg-contour sm:grid-cols-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="bg-white px-4 py-4">
+              <dt className="text-[13px] text-ink-soft">{stat.label}</dt>
+              <dd className="mt-1 font-display text-[26px] font-semibold leading-none">
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <section aria-labelledby="route-title">
+          <div className="flex items-center justify-between">
+            <h2 id="route-title" className="text-xl font-semibold">
+              Roteiro de destinos
+            </h2>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="destinos">
+                Organizar
+                <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          </div>
+          {trip.destinations.length === 0 ? (
+            <div className="mt-4">
+              <EmptyState
+                icon={MapPinned}
+                title="Nenhum destino ainda"
+                action={
+                  <Button asChild>
+                    <Link to="destinos">Adicionar destinos</Link>
+                  </Button>
+                }
+              >
+                Adicione países e cidades na ordem em que pretende visitar. Dá para reorganizar
+                depois.
+              </EmptyState>
+            </div>
+          ) : (
+            <ol className="relative mt-4 space-y-5 border-l-2 border-dashed border-trail pl-6">
+              {trip.destinations.map((country) => (
+                <li key={country.id} className="relative">
+                  <span
+                    className="absolute -left-[33px] top-0.5 grid size-4 place-items-center rounded-full bg-trail ring-4 ring-paper"
+                    aria-hidden
+                  />
+                  <p className="font-semibold">
+                    <span className="mr-1.5">{country.flag}</span>
+                    {country.name}
+                  </p>
+                  {country.cities.length > 0 ? (
+                    <ul className="mt-1.5 flex flex-wrap gap-2">
+                      {country.cities.map((city) => (
+                        <li
+                          key={city.id}
+                          className="rounded-full bg-white px-3 py-1 text-sm ring-1 ring-contour"
+                        >
+                          {city.name}
+                          <span className="ml-1.5 text-ink-soft">
+                            {city.nights !== null
+                              ? plural(city.nights, 'noite', 'noites')
+                              : 'noites a definir'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-sm text-ink-soft">Nenhuma cidade ainda</p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        {trip.description || trip.notes ? (
+          <section className="space-y-3">
+            {trip.description ? <p className="leading-relaxed">{trip.description}</p> : null}
+            {trip.notes ? (
+              <div className="rounded-[var(--radius-control)] bg-paper-deep p-4 text-sm leading-relaxed text-ink-soft">
+                {trip.notes}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
+
+      <aside className="space-y-6">
+        <section className="rounded-[var(--radius-panel)] border border-contour bg-white p-5">
+          <h2 className="text-lg font-semibold">Orçamento</h2>
+          <p className="mt-2 font-display text-[28px] font-semibold leading-none">
+            {budget ?? 'Não definido'}
+          </p>
+          <p className="mt-2 text-sm text-ink-soft">
+            {[
+              plural(trip.travelers, 'viajante', 'viajantes'),
+              perPerson ? `${perPerson} por pessoa` : null,
+              trip.travelStyle ? travelStyleLabels[trip.travelStyle] : null,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </p>
+          <p className="mt-4 flex gap-2 text-[13px] leading-relaxed text-ink-soft">
+            <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Gastos, saldo e o orçamento calculado pelo roteiro chegam com o módulo financeiro.
+          </p>
+        </section>
+
+        {suggestions.length > 0 ? (
+          <section className="rounded-[var(--radius-panel)] bg-fjord-100/60 p-5">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <Lightbulb className="size-5 text-fjord" aria-hidden />
+              Próximos passos
+            </h2>
+            <ul className="mt-3 space-y-2.5 text-sm">
+              {suggestions.map((s) => (
+                <li key={s.text}>
+                  {s.to ? (
+                    <Link to={s.to} className="text-fjord underline-offset-4 hover:underline">
+                      {s.text}
+                    </Link>
+                  ) : (
+                    s.text
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </aside>
+    </div>
+  );
+}

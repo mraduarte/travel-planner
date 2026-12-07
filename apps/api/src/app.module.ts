@@ -6,6 +6,10 @@ import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { IntegrationsModule } from './integrations/integrations.module.js';
+import { PlacesModule } from './places/places.module.js';
+import { ReferenceModule } from './reference/reference.module.js';
+import { TripsModule } from './trips/trips.module.js';
 
 @Module({
   imports: [
@@ -17,6 +21,10 @@ import { HealthController } from './health/health.controller.js';
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     AuthModule,
+    ReferenceModule,
+    TripsModule,
+    IntegrationsModule,
+    PlacesModule,
   ],
   controllers: [HealthController],
   providers: [

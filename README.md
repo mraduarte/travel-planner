@@ -2,7 +2,7 @@
 
 Planejador de viagens pessoal e genérico: destinos, roteiro diário, transportes, orçamento e despesas de qualquer viagem, ligados entre si. Plano do produto e fases: [docs/plano.md](docs/plano.md).
 
-Estado atual: **Fase 0 (fundação)**. Contas de usuário, autenticação, design system e a estrutura do monorepo.
+Estado atual: **Fase 1 (estrutura principal)**. Contas, dashboard de viagens, países e cidades com reordenação, busca de cidades e lugares no OpenStreetMap, wishlist, categorias e listas.
 
 ## Stack
 
@@ -11,7 +11,7 @@ Estado atual: **Fase 0 (fundação)**. Contas de usuário, autenticação, desig
 | Front         | React 19, Vite, TypeScript, Tailwind CSS 4, componentes no estilo shadcn/ui (Radix), React Router, TanStack Query, React Hook Form + Zod |
 | API           | NestJS 12 (ESM), Drizzle ORM, PostgreSQL 16                                                                                              |
 | Compartilhado | `@travel/contracts`: schemas Zod usados pelo front e pela API                                                                            |
-| Monorepo      | pnpm workspaces + Turborepo                                                                                                              |
+| Monorepo      | npm workspaces + Turborepo                                                                                                               |
 | Testes        | Vitest (unitários e integração contra Postgres real), Testing Library                                                                    |
 | Hospedagem    | Vercel (Hobby) + Neon (Postgres gratuito)                                                                                                |
 
@@ -19,30 +19,38 @@ Regra do projeto: **apenas APIs públicas e gratuitas**. Veja [docs/adr/0001-arq
 
 ## Rodando localmente
 
-Requisitos: Node 22+, pnpm 10+ e Docker (ou um Postgres 16 local).
+Requisitos: Node 22+ (já vem com npm) e Docker (ou um Postgres 16 local).
 
 ```bash
-pnpm install
-pnpm db:up                                  # sobe o Postgres em localhost:5432
+npm install
+npm run db:up                               # sobe o Postgres em localhost:5432
 cp apps/api/.env.example apps/api/.env      # ajuste JWT_ACCESS_SECRET
-pnpm --filter @travel/api db:migrate        # aplica as migrations
-pnpm dev                                    # API em :3000 e front em :5173
+npm run db:migrate                          # aplica as migrations
+npm run dev                                 # API em :4310 e front em :5173
 ```
 
 Abra http://localhost:5173. O front encaminha `/api` para a API (proxy do Vite), então o cookie de sessão fica no mesmo domínio.
 
+A API usa a porta 4310, pouco usada por outros projetos. Para trocar, defina `PORT` em `apps/api/.env`; o front lê o mesmo arquivo e acompanha a porta.
+
 ## Scripts
 
-| Comando                                 | O que faz                                                            |
-| --------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm dev`                              | API e front em modo watch                                            |
-| `pnpm build`                            | Build de todos os pacotes                                            |
-| `pnpm typecheck`                        | Checagem de tipos                                                    |
-| `pnpm lint`                             | Lint                                                                 |
-| `pnpm test`                             | Testes unitários                                                     |
-| `pnpm test:e2e`                         | Testes de integração da API (precisa do banco `travel_planner_test`) |
-| `pnpm --filter @travel/api db:generate` | Gera migration a partir de `apps/api/src/db/schema.ts`               |
-| `pnpm --filter @travel/api db:migrate`  | Aplica migrations pendentes                                          |
+| Comando               | O que faz                                                            |
+| --------------------- | -------------------------------------------------------------------- |
+| `npm run dev`         | API e front em modo watch                                            |
+| `npm run build`       | Build de todos os pacotes                                            |
+| `npm run typecheck`   | Checagem de tipos                                                    |
+| `npm run lint`        | Lint                                                                 |
+| `npm test`            | Testes unitários                                                     |
+| `npm run test:e2e`    | Testes de integração da API (precisa do banco `travel_planner_test`) |
+| `npm run db:generate` | Gera migration a partir de `apps/api/src/db/schema.ts`               |
+| `npm run db:migrate`  | Aplica migrations pendentes                                          |
+| `npm run db:studio`   | Abre o Drizzle Studio para ver e editar os dados                     |
+| `npm run db:down`     | Desliga o Postgres do Docker (os dados continuam no volume)          |
+
+Para instalar um pacote numa das partes do monorepo, use `-w`: `npm install date-fns -w @travel/web`.
+
+> Se o `npm install` falhar com `Cannot read properties of null (reading 'edgesOut')` ao adicionar um pacote novo, é um bug conhecido do npm 10. Atualize com `npm install -g npm@11` e repita.
 
 Para os testes de integração, crie o banco de teste uma vez:
 
@@ -62,6 +70,10 @@ packages/
   contracts/      schemas Zod e tipos compartilhados
 docs/             plano, decisões (ADRs) e guia de deploy
 ```
+
+## Integrações externas
+
+Todas gratuitas e sem chave, atrás de portas substituíveis. Detalhes, limites e como trocar de fornecedor em [docs/integracoes.md](docs/integracoes.md).
 
 ## Autenticação
 

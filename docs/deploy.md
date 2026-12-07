@@ -8,7 +8,7 @@ Dois projetos na Vercel apontando para o mesmo repositório, mais um banco no Ne
 2. Aplique as migrations a partir da sua máquina:
 
    ```bash
-   DATABASE_URL="postgres://...neon.tech/neondb?sslmode=require" pnpm --filter @travel/api db:migrate
+   DATABASE_URL="postgres://...neon.tech/neondb?sslmode=require" npm run db:migrate
    ```
 
 ## 2. API
@@ -35,4 +35,4 @@ Dois projetos na Vercel apontando para o mesmo repositório, mais um banco no Ne
 ## Observações
 
 - No Neon Free o banco desliga após 5 minutos sem uso; a primeira requisição depois disso demora um pouco mais.
-- Novas migrations: gere com `pnpm --filter @travel/api db:generate`, faça commit e aplique com `db:migrate` apontando para o Neon antes de publicar o código que depende delas.
+- Novas migrations: gere com `npm run db:generate`, faça commit e aplique com `db:migrate` apontando para o Neon antes de publicar o código que depende delas.

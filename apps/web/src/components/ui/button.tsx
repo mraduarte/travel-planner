@@ -49,8 +49,14 @@ export function Button({
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
-      {children}
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {loading ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
+          {children}
+        </>
+      )}
     </Component>
   );
 }
