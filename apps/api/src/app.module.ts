@@ -7,6 +7,7 @@ import { ConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
+import { FinanceModule } from './finance/finance.module.js';
 import { ItineraryModule } from './itinerary/itinerary.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { ReferenceModule } from './reference/reference.module.js';
@@ -27,6 +28,7 @@ import { TripsModule } from './trips/trips.module.js';
     IntegrationsModule,
     PlacesModule,
     ItineraryModule,
+    FinanceModule,
   ],
   controllers: [HealthController],
   providers: [

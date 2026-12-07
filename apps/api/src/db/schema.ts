@@ -304,3 +304,98 @@ export const activities = pgTable(
 );
 
 export type ActivityRow = typeof activities.$inferSelect;
+
+/* ───────────── Fase 3: financeiro ───────────── */
+
+export const costCategory = pgEnum('cost_category', [
+  'ACCOMMODATION',
+  'TRANSPORT',
+  'FOOD',
+  'ACTIVITIES',
+  'SHOPPING',
+  'DOCUMENTS',
+  'OTHER',
+]);
+export const budgetUnit = pgEnum('budget_unit', ['TOTAL', 'PER_NIGHT', 'PER_PERSON']);
+export const conversionSource = pgEnum('conversion_source', [
+  'MANUAL',
+  'API_QUOTE',
+  'SAME_CURRENCY',
+]);
+
+/** Custos previstos que não são atividades: hospedagem, seguro, passagens, alimentação diária. */
+export const budgetItems = pgTable(
+  'budget_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    cityId: uuid('city_id').references(() => tripCities.id, { onDelete: 'set null' }),
+    description: varchar('description', { length: 200 }).notNull(),
+    category: costCategory('category').notNull(),
+    amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    unit: budgetUnit('unit').notNull().default('TOTAL'),
+    priceSource: priceSource('price_source').notNull().default('ESTIMATE'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('budget_items_trip_idx').on(table.tripId)],
+);
+export type BudgetItemRow = typeof budgetItems.$inferSelect;
+
+/**
+ * Gastos reais. A conversão para a moeda da viagem é gravada no momento do lançamento
+ * (valor informado, cotação do dia ou mesma moeda) para o histórico não mudar com o câmbio.
+ */
+export const expenses = pgTable(
+  'expenses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    cityId: uuid('city_id').references(() => tripCities.id, { onDelete: 'set null' }),
+    activityId: uuid('activity_id').references(() => activities.id, { onDelete: 'set null' }),
+    description: varchar('description', { length: 200 }).notNull(),
+    category: costCategory('category').notNull(),
+    amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+    currency: char('currency', { length: 3 }).notNull(),
+    date: date('date').notNull(),
+    amountInTripCurrency: numeric('amount_in_trip_currency', { precision: 12, scale: 2 }),
+    conversionSource: conversionSource('conversion_source'),
+    rate: doublePrecision('rate'),
+    rateDate: date('rate_date'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('expenses_trip_date_idx').on(table.tripId, table.date)],
+);
+export type ExpenseRow = typeof expenses.$inferSelect;
+
+/** Cofrinho: um por viagem. */
+export const savingsGoals = pgTable('savings_goals', {
+  tripId: uuid('trip_id')
+    .primaryKey()
+    .references(() => trips.id, { onDelete: 'cascade' }),
+  targetAmount: numeric('target_amount', { precision: 12, scale: 2 }),
+  currency: char('currency', { length: 3 }).notNull().default('BRL'),
+  targetDate: date('target_date'),
+  ...timestamps,
+});
+
+/** Total guardado em cada mês (o usuário atualiza uma vez por mês). */
+export const savingsEntries = pgTable(
+  'savings_entries',
+  {
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    month: char('month', { length: 7 }).notNull(),
+    balance: numeric('balance', { precision: 12, scale: 2 }).notNull(),
+    note: varchar('note', { length: 300 }),
+    ...timestamps,
+  },
+  (table) => [primaryKey({ columns: [table.tripId, table.month] })],
+);

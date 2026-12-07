@@ -70,7 +70,7 @@ export class ActivitiesService {
   }
 
   async create(userId: string, tripId: string, input: CreateActivityData): Promise<Activity> {
-    await this.access.getOwned(userId, tripId);
+    const trip = await this.access.getOwned(userId, tripId);
     await this.assertRefs(userId, tripId, input);
 
     // A partir de um lugar salvo: copia o que a atividade não informou.
@@ -101,6 +101,7 @@ export class ActivitiesService {
     const dayIndex = input.dayIndex ?? null;
     const values = { ...defined(fromPlace), ...defined(input) };
     if (values.price && !values.priceSource) values.priceSource = 'MANUAL';
+    if (values.price && !values.currency) values.currency = trip.currency;
     const [row] = await this.db
       .insert(activities)
       .values({
@@ -121,7 +122,7 @@ export class ActivitiesService {
     activityId: string,
     input: UpdateActivityData,
   ): Promise<Activity> {
-    await this.access.getOwned(userId, tripId);
+    const trip = await this.access.getOwned(userId, tripId);
     const current = await this.get(tripId, activityId);
     await this.assertRefs(userId, tripId, input);
     const start = input.startTime !== undefined ? input.startTime : current.startTime;
@@ -136,6 +137,9 @@ export class ActivitiesService {
     }
     if (values.price && values.priceSource === undefined && !current.priceSource)
       values.priceSource = 'MANUAL';
+    if (values.price && values.currency === undefined && !current.currency) {
+      values.currency = trip.currency;
+    }
     const [row] =
       Object.keys(values).length > 0
         ? await this.db

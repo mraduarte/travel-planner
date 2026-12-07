@@ -27,6 +27,8 @@ const tabs = [
   { to: 'roteiro', label: 'Roteiro' },
   { to: 'lugares', label: 'Lugares' },
   { to: 'mapa', label: 'Mapa' },
+  { to: 'orcamento', label: 'Orçamento' },
+  { to: 'cofrinho', label: 'Cofrinho' },
 ];
 
 export function useTripContext() {
