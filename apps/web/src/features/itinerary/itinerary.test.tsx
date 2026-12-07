@@ -38,12 +38,14 @@ const activity = (extra: Partial<Activity>): Activity => ({
   requiresBooking: false,
   status: 'PLANNED',
   notes: null,
+  paid: false,
+  paidExpenseId: null,
   createdAt: '',
   updatedAt: '',
   ...extra,
 });
 
-const actions = { onEdit: vi.fn(), onDuplicate: vi.fn(), onRemove: vi.fn() };
+const actions = { onEdit: vi.fn(), onDuplicate: vi.fn(), onRemove: vi.fn(), onTogglePaid: vi.fn() };
 
 describe('BoardView', () => {
   it('mostra os dias com datas, o grupo sem data e avisa horários sobrepostos', () => {
@@ -77,6 +79,61 @@ describe('BoardView', () => {
     expect(screen.getByText(/"Coliseu" termina depois do início de "Almoço"/)).toBeInTheDocument();
     expect(screen.getByText('Aula de culinária')).toBeInTheDocument();
     expect(screen.getByText(/1 atividade esperando um dia/)).toBeInTheDocument();
+  });
+});
+
+describe('Pagamento das atividades', () => {
+  it('mostra preço, total do dia e alterna pago com um clique', () => {
+    const tripTwo = { ...trip, travelers: 2 } as TripDetail;
+    const museum = activity({
+      name: 'Museus Vaticanos',
+      price: '25',
+      currency: 'EUR',
+      position: 'a0',
+    });
+    const uffizi = activity({
+      name: 'Uffizi',
+      price: '29',
+      currency: 'EUR',
+      position: 'a1',
+      paid: true,
+      paidExpenseId: 'e1',
+    });
+    const list = [museum, uffizi];
+    renderWithProviders(
+      [
+        {
+          path: '/',
+          element: (
+            <BoardView
+              trip={tripTwo}
+              days={buildItineraryDays(tripTwo, list)}
+              activities={list}
+              categories={[]}
+              actions={actions}
+              onAdd={vi.fn()}
+              onWishlist={vi.fn()}
+              onOpenDay={vi.fn()}
+            />
+          ),
+        },
+      ],
+      '/',
+    );
+    const toggle = screen.getByRole('button', {
+      name: /Museus Vaticanos: .*25 por pessoa, a pagar/,
+    });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /Uffizi: .*29 por pessoa, pago/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // (25 + 29) × 2 no dia; só o museu (25 × 2) falta pagar.
+    expect(
+      screen.getByText(/Ingressos e passeios do dia: .*108, .*50 a pagar \(2 pessoas\)/),
+    ).toBeInTheDocument();
+    toggle.click();
+    expect(actions.onTogglePaid).toHaveBeenCalledWith(museum);
   });
 });
 

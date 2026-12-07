@@ -7,3 +7,5 @@ export * from './itinerary.js';
 export * from './places.js';
 export * from './reference.js';
 export * from './trips.js';
+export * from './budget.js';
+export * from './finance.js';

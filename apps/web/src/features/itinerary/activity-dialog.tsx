@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { MoneyField } from '@/components/ui/money-field';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiRequestError } from '@/lib/api';
@@ -214,31 +215,19 @@ export function ActivityDialog({
             ))}
           </Select>
         </Field>
-        <Field
-          label="Preço"
-          error={errors.price}
+        <MoneyField
+          label="Preço por pessoa"
+          error={errors.price ?? errors.currency}
           hint={
             activity?.priceSource && activity.priceSource !== 'MANUAL'
               ? undefined
               : 'Informado por você'
           }
-        >
-          <div className="flex gap-2">
-            <Input
-              inputMode="decimal"
-              value={form.price}
-              onChange={set('price')}
-              placeholder="0,00"
-            />
-            <Input
-              className="w-24 uppercase"
-              maxLength={3}
-              value={form.currency}
-              onChange={set('currency')}
-              aria-label="Moeda do preço"
-            />
-          </div>
-        </Field>
+          amount={form.price}
+          currency={form.currency}
+          onAmount={set('price')}
+          onCurrency={set('currency')}
+        />
         <label className="flex items-center gap-2.5 self-end pb-3 text-[15px]">
           <input
             type="checkbox"

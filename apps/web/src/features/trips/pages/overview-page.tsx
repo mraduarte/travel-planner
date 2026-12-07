@@ -1,9 +1,10 @@
 import { buildItineraryDays, daysBetween, travelStyleLabels } from '@travel/contracts';
-import { ArrowRight, CalendarClock, Lightbulb, MapPinned } from 'lucide-react';
+import { ArrowRight, Lightbulb, MapPinned, PiggyBank } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney, plural } from '@/lib/format';
+import { useBudget, useSavings } from '@/features/finance/api';
 import { useActivities } from '@/features/itinerary/api';
 import { timeRange } from '@/features/itinerary/activity-card';
 import { dayLabel } from '@/features/itinerary/days';
@@ -14,6 +15,8 @@ export function OverviewPage() {
   const { trip } = useTripContext();
   const cities = trip.destinations.flatMap((c) => c.cities);
   const activities = useActivities(trip.id).data ?? [];
+  const finance = useBudget(trip.id).data;
+  const savings = useSavings(trip.id).data;
   const days = buildItineraryDays(trip, activities);
   // Durante a viagem, começa por hoje; antes dela, pelo primeiro dia.
   const today = new Date().toISOString().slice(0, 10);
@@ -52,6 +55,9 @@ export function OverviewPage() {
       : null,
     !trip.budgetAmount
       ? { text: 'Defina um orçamento total para acompanhar os gastos depois.', to: null }
+      : null,
+    finance && trip.budgetAmount && finance.estimated > Number(trip.budgetAmount)
+      ? { text: 'O estimado passou do orçamento. Veja onde ajustar.', to: 'orcamento' }
       : null,
     toBook.length > 0
       ? {
@@ -220,7 +226,15 @@ export function OverviewPage() {
 
       <aside className="space-y-6">
         <section className="rounded-[var(--radius-panel)] border border-contour bg-white p-5">
-          <h2 className="text-lg font-semibold">Orçamento</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Orçamento</h2>
+            <Link
+              to="orcamento"
+              className="text-sm font-semibold text-fjord underline-offset-4 hover:underline"
+            >
+              Detalhes
+            </Link>
+          </div>
           <p className="mt-2 font-display text-[28px] font-semibold leading-none">
             {budget ?? 'Não definido'}
           </p>
@@ -233,11 +247,56 @@ export function OverviewPage() {
               .filter(Boolean)
               .join(', ')}
           </p>
-          <p className="mt-4 flex gap-2 text-[13px] leading-relaxed text-ink-soft">
-            <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Gastos, saldo e o orçamento calculado pelo roteiro chegam com o módulo financeiro.
-          </p>
+          {finance ? (
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-contour pt-4 text-sm">
+              <div>
+                <dt className="text-[13px] text-ink-soft">Estimado</dt>
+                <dd className="font-semibold tabular-nums">
+                  {formatMoney(finance.estimated, trip.currency)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[13px] text-ink-soft">Gasto</dt>
+                <dd className="font-semibold tabular-nums">
+                  {formatMoney(finance.spent, trip.currency)}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
         </section>
+
+        {savings ? (
+          <Link
+            to="cofrinho"
+            className="block rounded-[var(--radius-panel)] bg-fjord p-5 text-paper hover:bg-fjord-600"
+          >
+            <p className="flex items-center gap-2 font-semibold">
+              <PiggyBank className="size-5 text-trail" aria-hidden />
+              Cofrinho
+            </p>
+            <p className="mt-2 font-display text-[26px] font-semibold leading-none">
+              {formatMoney(savings.summary.saved, savings.goal.currency)}
+            </p>
+            <p className="mt-1 text-sm text-paper/80">
+              {savings.summary.target !== null
+                ? `de ${formatMoney(savings.summary.target, savings.goal.currency)}`
+                : 'Defina uma meta'}
+            </p>
+            {savings.summary.progress !== null ? (
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper/15" aria-hidden>
+                <div
+                  className="h-full rounded-full bg-trail"
+                  style={{ width: `${Math.round(savings.summary.progress * 100)}%` }}
+                />
+              </div>
+            ) : null}
+            {!savings.summary.updatedThisMonth ? (
+              <p className="mt-3 text-[13px] text-paper/90">
+                Atualize quanto você guardou este mês.
+              </p>
+            ) : null}
+          </Link>
+        ) : null}
 
         {suggestions.length > 0 ? (
           <section className="rounded-[var(--radius-panel)] bg-fjord-100/60 p-5">

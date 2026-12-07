@@ -22,7 +22,7 @@ export async function resetDatabase(): Promise<void> {
   const pool = new pg.Pool({ connectionString: TEST_DATABASE_URL });
   try {
     await pool.query(
-      'TRUNCATE provider_cache, activities, place_list_items, place_lists, places, place_categories, trip_cities, trip_countries, trips, refresh_tokens, users RESTART IDENTITY CASCADE',
+      'TRUNCATE provider_cache, savings_entries, savings_goals, expenses, budget_items, activities, place_list_items, place_lists, places, place_categories, trip_cities, trip_countries, trips, refresh_tokens, users RESTART IDENTITY CASCADE',
     );
   } finally {
     await pool.end();

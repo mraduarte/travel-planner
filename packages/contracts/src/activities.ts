@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   currencyCodeSchema,
+  optionalDate,
   optionalInt,
   optionalMoney,
   optionalText,
@@ -116,9 +117,21 @@ export interface Activity {
   requiresBooking: boolean;
   status: ActivityStatus;
   notes: string | null;
+  /** Já pago: existe uma despesa lançada para esta atividade. */
+  paid: boolean;
+  paidExpenseId: string | null;
   createdAt: string;
   updatedAt: string;
 }
+
+/** Marca a atividade como paga, lançando a despesa (preço por pessoa × viajantes). */
+export const payActivitySchema = z.object({
+  date: optionalDate,
+  /** Quanto foi cobrado na moeda da viagem, se for diferente da cotação. */
+  amountInTripCurrency: optionalMoney,
+});
+export type PayActivityInput = z.input<typeof payActivitySchema>;
+export type PayActivityData = z.output<typeof payActivitySchema>;
 
 /** Rota a pé ou de carro entre os pontos de um dia, numa chamada só. */
 export const routeQuerySchema = z.object({

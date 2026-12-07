@@ -16,6 +16,8 @@ import {
   createActivitySchema,
   idParamSchema,
   type MoveActivitiesInput,
+  type PayActivityData,
+  payActivitySchema,
   moveActivitiesSchema,
   type UpdateActivityData,
   updateActivitySchema,
@@ -73,6 +75,26 @@ export class ActivitiesController {
     @Param('activityId', id) activityId: string,
   ): Promise<Activity> {
     return this.activities.duplicate(userId, tripId, activityId);
+  }
+
+  /** Marca como paga e lança a despesa. Repetir não duplica. */
+  @Put(':activityId/payment')
+  pay(
+    @CurrentUser('id') userId: string,
+    @Param('tripId', id) tripId: string,
+    @Param('activityId', id) activityId: string,
+    @Body({ schema: payActivitySchema }) body: PayActivityData,
+  ): Promise<Activity> {
+    return this.activities.pay(userId, tripId, activityId, body);
+  }
+
+  @Delete(':activityId/payment')
+  unpay(
+    @CurrentUser('id') userId: string,
+    @Param('tripId', id) tripId: string,
+    @Param('activityId', id) activityId: string,
+  ): Promise<Activity> {
+    return this.activities.unpay(userId, tripId, activityId);
   }
 
   @Delete(':activityId')

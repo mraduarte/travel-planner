@@ -34,7 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { formatDistance, plural } from '@/lib/format';
-import { ActivityCard, type ActivityActions } from './activity-card';
+import { ActivityCard, type ActivityActions, formatPrice } from './activity-card';
 import { useActivityMutations } from './api';
 import { cityNames, dayLabel } from './days';
 
@@ -240,6 +240,34 @@ export function BoardView({
     );
   };
 
+  /** "Ingressos: € 99 no dia, € 50 a pagar" (preço por pessoa × viajantes, por moeda). */
+  const costLine = (container: string) => {
+    const totals = new Map<string, { all: number; due: number }>();
+    for (const id of columns[container] ?? []) {
+      const a = byId.get(id);
+      if (!a?.price || a.status === 'CANCELLED') continue;
+      const currency = a.currency ?? trip.currency;
+      const t = totals.get(currency) ?? { all: 0, due: 0 };
+      const value = Number(a.price) * trip.travelers;
+      t.all += value;
+      if (!a.paid) t.due += value;
+      totals.set(currency, t);
+    }
+    if (totals.size === 0) return null;
+    const parts = [...totals.entries()].map(([currency, t]) => {
+      const all = formatPrice(t.all.toFixed(2), currency);
+      return t.due > 0
+        ? `${all}, ${formatPrice(t.due.toFixed(2), currency)} a pagar`
+        : `${all}, tudo pago`;
+    });
+    return (
+      <p className="w-full text-[13px] text-ink-soft">
+        Ingressos e passeios do dia: {parts.join('; ')}
+        {trip.travelers > 1 ? ` (${trip.travelers} pessoas)` : ''}
+      </p>
+    );
+  };
+
   const active = activeId ? byId.get(activeId) : null;
 
   return (
@@ -277,6 +305,7 @@ export function BoardView({
                     Atividade
                   </Button>
                 </span>
+                {costLine(containerId(day.index))}
               </header>,
             ),
           )}

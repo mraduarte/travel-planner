@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { MoneyField } from '@/components/ui/money-field';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiRequestError } from '@/lib/api';
@@ -176,23 +177,15 @@ export function PlaceDialog({
             <Input value={form.address} onChange={set('address')} />
           </Field>
         </div>
-        <Field label="Preço de entrada" error={errors.entryPrice} hint="Informado por você">
-          <div className="flex gap-2">
-            <Input
-              inputMode="decimal"
-              value={form.entryPrice}
-              onChange={set('entryPrice')}
-              placeholder="0,00"
-            />
-            <Input
-              className="w-24 uppercase"
-              maxLength={3}
-              value={form.entryCurrency}
-              onChange={set('entryCurrency')}
-              aria-label="Moeda do preço"
-            />
-          </div>
-        </Field>
+        <MoneyField
+          label="Preço de entrada"
+          error={errors.entryPrice ?? errors.entryCurrency}
+          hint="Informado por você"
+          amount={form.entryPrice}
+          currency={form.entryCurrency}
+          onAmount={set('entryPrice')}
+          onCurrency={set('entryCurrency')}
+        />
         <Field label="Duração da visita (min)" error={errors.visitMinutes}>
           <Input
             type="number"

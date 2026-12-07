@@ -44,6 +44,14 @@ export const optionalInt = (min: number, max: number) =>
 export const priceSourceSchema = z.enum(['API_QUOTE', 'ESTIMATE', 'MANUAL', 'CONFIRMED']);
 export type PriceSource = z.infer<typeof priceSourceSchema>;
 
+/** Como a origem de um preço aparece na tela. */
+export const priceSourceLabels: Record<PriceSource, string> = {
+  API_QUOTE: 'Cotação de API',
+  ESTIMATE: 'Estimativa',
+  MANUAL: 'Informado por você',
+  CONFIRMED: 'Confirmado (reservado/pago)',
+};
+
 export const coordinatesSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),

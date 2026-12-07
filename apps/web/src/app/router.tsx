@@ -51,6 +51,18 @@ export const routes = [
                 }),
               },
               {
+                path: 'orcamento',
+                lazy: async () => ({
+                  Component: (await import('@/features/finance/budget-page')).BudgetPage,
+                }),
+              },
+              {
+                path: 'cofrinho',
+                lazy: async () => ({
+                  Component: (await import('@/features/finance/savings-page')).SavingsPage,
+                }),
+              },
+              {
                 path: 'mapa',
                 lazy: async () => ({
                   Component: (await import('@/features/map/map-page')).MapPage,

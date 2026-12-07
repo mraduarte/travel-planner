@@ -6,6 +6,7 @@ import type {
   UpdateActivityInput,
 } from '@travel/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { financeKeys } from '@/features/finance/api';
 import { placeKeys } from '@/features/places/api';
 import { apiRequest } from '@/lib/api';
 import { toastError } from '@/lib/toast-error';
@@ -38,6 +39,7 @@ export function useActivityMutations(tripId: string) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: key }),
       queryClient.invalidateQueries({ queryKey: placeKeys.places(tripId) }),
+      queryClient.invalidateQueries({ queryKey: financeKeys.all(tripId) }),
     ]);
 
   return {
@@ -59,6 +61,18 @@ export function useActivityMutations(tripId: string) {
     }),
     remove: useMutation({
       mutationFn: (id: string) => apiRequest<void>(`${base}/${id}`, { method: 'DELETE' }),
+      onSuccess: invalidate,
+      onError: (e) => toastError(e),
+    }),
+    pay: useMutation({
+      mutationFn: (id: string) =>
+        apiRequest<Activity>(`${base}/${id}/payment`, { method: 'PUT', body: {} }),
+      onSuccess: invalidate,
+      onError: (e) => toastError(e),
+    }),
+    unpay: useMutation({
+      mutationFn: (id: string) =>
+        apiRequest<Activity>(`${base}/${id}/payment`, { method: 'DELETE' }),
       onSuccess: invalidate,
       onError: (e) => toastError(e),
     }),
