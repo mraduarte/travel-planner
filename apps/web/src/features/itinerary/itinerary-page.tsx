@@ -58,6 +58,17 @@ export function ItineraryPage() {
     onDuplicate: (activity) =>
       m.duplicate.mutate(activity.id, { onSuccess: () => toast.success('Atividade duplicada.') }),
     onRemove: setRemoving,
+    onTogglePaid: (activity) =>
+      activity.paid
+        ? m.unpay.mutate(activity.id, {
+            onSuccess: () => toast.success('Pagamento desfeito. A despesa saiu do orçamento.'),
+          })
+        : m.pay.mutate(activity.id, {
+            onSuccess: () =>
+              toast.success(
+                `${activity.name} marcado como pago. A despesa foi lançada no Orçamento.`,
+              ),
+          }),
   };
 
   if (activities.isError)

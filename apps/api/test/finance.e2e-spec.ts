@@ -84,6 +84,64 @@ describe('Financeiro (integração)', () => {
     ]);
   });
 
+  it('marcar atividade como paga lança a despesa e desfazer apaga', async () => {
+    const A = `/api/trips/${tripId}/activities`;
+    const free = (
+      await http.post(A).set('Authorization', auth).send({ name: 'Trevi', dayIndex: 0 }).expect(201)
+    ).body;
+    await http.put(`${A}/${free.id}/payment`).set('Authorization', auth).send({}).expect(400);
+
+    const museum = (
+      await http
+        .post(A)
+        .set('Authorization', auth)
+        .send({
+          name: 'Museus Vaticanos',
+          cityId: romaId,
+          dayIndex: 1,
+          price: '25',
+          currency: 'EUR',
+        })
+        .expect(201)
+    ).body;
+    expect(museum).toMatchObject({ paid: false, paidExpenseId: null });
+
+    const paid = (
+      await http
+        .put(`${A}/${museum.id}/payment`)
+        .set('Authorization', auth)
+        .send({ date: '2026-12-07' })
+        .expect(200)
+    ).body;
+    expect(paid).toMatchObject({ paid: true, status: 'BOOKED', priceSource: 'CONFIRMED' });
+    // Repetir não duplica.
+    await http.put(`${A}/${museum.id}/payment`).set('Authorization', auth).send({}).expect(200);
+
+    const list = (await http.get(`/api/trips/${tripId}/expenses`).set('Authorization', auth)).body;
+    expect(list).toHaveLength(1);
+    // 25 EUR × 2 viajantes × 6,25
+    expect(list[0]).toMatchObject({
+      description: 'Museus Vaticanos',
+      amount: '50.00',
+      currency: 'EUR',
+      amountInTripCurrency: '312.50',
+      activityId: museum.id,
+      cityId: romaId,
+      category: 'ACTIVITIES',
+    });
+    const s = await budget();
+    expect(s).toMatchObject({ estimated: 312.5, spent: 312.5 });
+
+    const activities = (await http.get(A).set('Authorization', auth)).body;
+    expect(activities.find((a: { id: string }) => a.id === museum.id).paid).toBe(true);
+
+    const undone = (
+      await http.delete(`${A}/${museum.id}/payment`).set('Authorization', auth).expect(200)
+    ).body;
+    expect(undone.paid).toBe(false);
+    expect((await budget()).spent).toBe(0);
+  });
+
   it('custos previstos por noite usam as noites da cidade', async () => {
     await http
       .post(`/api/trips/${tripId}/budget-items`)

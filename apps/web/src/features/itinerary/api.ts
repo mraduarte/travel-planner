@@ -64,6 +64,18 @@ export function useActivityMutations(tripId: string) {
       onSuccess: invalidate,
       onError: (e) => toastError(e),
     }),
+    pay: useMutation({
+      mutationFn: (id: string) =>
+        apiRequest<Activity>(`${base}/${id}/payment`, { method: 'PUT', body: {} }),
+      onSuccess: invalidate,
+      onError: (e) => toastError(e),
+    }),
+    unpay: useMutation({
+      mutationFn: (id: string) =>
+        apiRequest<Activity>(`${base}/${id}/payment`, { method: 'DELETE' }),
+      onSuccess: invalidate,
+      onError: (e) => toastError(e),
+    }),
     /** Atualiza a tela na hora e desfaz se a API recusar. */
     move: useMutation({
       mutationFn: ({ dayIndex, ids }: { dayIndex: number | null; ids: string[] }) =>

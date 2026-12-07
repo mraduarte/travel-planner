@@ -1,12 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import type { Activity, CreateActivityData, UpdateActivityData } from '@travel/contracts';
+import type {
+  Activity,
+  CreateActivityData,
+  PayActivityData,
+  UpdateActivityData,
+} from '@travel/contracts';
 import { and, asc, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { badRequest, notFound } from '../common/errors.js';
+import { costCategoryForSlug } from '../finance/budget.service.js';
+import { ExpensesService } from '../finance/expenses.service.js';
 import { positionAfter, positionsFor } from '../common/ordering.js';
 import {
   type ActivityRow,
   activities,
+  expenses,
   placeCategories,
   places,
   tripCities,
@@ -16,7 +24,7 @@ import {
 import type { Database } from '../db/types.js';
 import { TripAccessService } from '../trips/trip-access.service.js';
 
-export function toActivity(row: ActivityRow): Activity {
+export function toActivity(row: ActivityRow, paidExpenseId: string | null = null): Activity {
   return {
     id: row.id,
     tripId: row.tripId,
@@ -40,6 +48,8 @@ export function toActivity(row: ActivityRow): Activity {
     requiresBooking: row.requiresBooking,
     status: row.status,
     notes: row.notes,
+    paid: paidExpenseId !== null,
+    paidExpenseId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -57,7 +67,77 @@ export class ActivitiesService {
   constructor(
     @InjectDrizzle() private readonly db: Database,
     private readonly access: TripAccessService,
+    private readonly expenses: ExpensesService,
   ) {}
+
+  /** Despesa ligada a cada atividade (a primeira, se houver mais de uma). */
+  private async payments(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: expenses.id, activityId: expenses.activityId })
+      .from(expenses)
+      .where(inArray(expenses.activityId, ids))
+      .orderBy(asc(expenses.createdAt));
+    const map = new Map<string, string>();
+    for (const r of rows) if (r.activityId && !map.has(r.activityId)) map.set(r.activityId, r.id);
+    return map;
+  }
+
+  private async withPayment(row: ActivityRow): Promise<Activity> {
+    return toActivity(row, (await this.payments([row.id])).get(row.id) ?? null);
+  }
+
+  /**
+   * Marca como paga: lança a despesa (preço por pessoa × viajantes) ligada à atividade,
+   * passa o preço para "confirmado" e a atividade para "reservado".
+   */
+  async pay(
+    userId: string,
+    tripId: string,
+    activityId: string,
+    input: PayActivityData,
+  ): Promise<Activity> {
+    const trip = await this.access.getOwned(userId, tripId);
+    const row = await this.get(tripId, activityId);
+    if ((await this.payments([row.id])).has(row.id)) return this.withPayment(row);
+    if (!row.price)
+      throw badRequest('Informe o preço da atividade antes de marcar como paga', 'price');
+    const [category] = row.categoryId
+      ? await this.db
+          .select({ slug: placeCategories.slug })
+          .from(placeCategories)
+          .where(eq(placeCategories.id, row.categoryId))
+          .limit(1)
+      : [];
+    await this.expenses.create(userId, tripId, {
+      description: row.name,
+      category: costCategoryForSlug(category?.slug ?? null),
+      cityId: row.cityId,
+      activityId: row.id,
+      amount: (Number(row.price) * trip.travelers).toFixed(2),
+      currency: row.currency ?? trip.currency,
+      date: input.date ?? new Date().toISOString().slice(0, 10),
+      amountInTripCurrency: input.amountInTripCurrency ?? null,
+      notes: null,
+    });
+    const booked = ['WANT_TO_VISIT', 'NEEDS_PLANNING', 'PLANNED'].includes(row.status);
+    const [updated] = await this.db
+      .update(activities)
+      .set({ priceSource: 'CONFIRMED', ...(booked ? { status: 'BOOKED' as const } : {}) })
+      .where(eq(activities.id, row.id))
+      .returning();
+    return this.withPayment(updated!);
+  }
+
+  /** Desfaz o pagamento: apaga as despesas ligadas à atividade. */
+  async unpay(userId: string, tripId: string, activityId: string): Promise<Activity> {
+    await this.access.getOwned(userId, tripId);
+    const row = await this.get(tripId, activityId);
+    await this.db
+      .delete(expenses)
+      .where(and(eq(expenses.tripId, tripId), eq(expenses.activityId, row.id)));
+    return this.withPayment(row);
+  }
 
   async list(userId: string, tripId: string): Promise<Activity[]> {
     await this.access.getOwned(userId, tripId);
@@ -66,7 +146,8 @@ export class ActivitiesService {
       .from(activities)
       .where(eq(activities.tripId, tripId))
       .orderBy(asc(activities.dayIndex), asc(activities.position));
-    return rows.map(toActivity);
+    const paid = await this.payments(rows.map((r) => r.id));
+    return rows.map((r) => toActivity(r, paid.get(r.id) ?? null));
   }
 
   async create(userId: string, tripId: string, input: CreateActivityData): Promise<Activity> {
@@ -113,7 +194,7 @@ export class ActivitiesService {
       })
       .returning();
     await this.touch(tripId);
-    return toActivity(row!);
+    return this.withPayment(row!);
   }
 
   async update(
@@ -149,7 +230,7 @@ export class ActivitiesService {
             .returning()
         : [current];
     await this.touch(tripId);
-    return toActivity(row!);
+    return this.withPayment(row!);
   }
 
   async duplicate(userId: string, tripId: string, activityId: string): Promise<Activity> {
@@ -170,7 +251,7 @@ export class ActivitiesService {
       })
       .returning();
     await this.touch(tripId);
-    return toActivity(row!);
+    return this.withPayment(row!);
   }
 
   async remove(userId: string, tripId: string, activityId: string): Promise<void> {

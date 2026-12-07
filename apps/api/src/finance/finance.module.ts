@@ -11,5 +11,6 @@ import { SavingsService } from './savings.service.js';
   imports: [TripsModule, IntegrationsModule],
   controllers: [FinanceController],
   providers: [BudgetService, BudgetItemsService, ExpensesService, SavingsService],
+  exports: [ExpensesService],
 })
 export class FinanceModule {}

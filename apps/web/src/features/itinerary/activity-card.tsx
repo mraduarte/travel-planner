@@ -1,5 +1,14 @@
 import type { Activity, PlaceCategory } from '@travel/contracts';
-import { AlertTriangle, Copy, MoreHorizontal, Pencil, Ticket, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  CircleCheck,
+  CircleDashed,
+  Copy,
+  MoreHorizontal,
+  Pencil,
+  Ticket,
+  Trash2,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,13 +19,65 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { CategoryIcon } from '@/features/places/category-icon';
 import { cn } from '@/lib/cn';
-import { formatMoney } from '@/lib/format';
 import { ActivityStatusBadge } from './status';
 
 export interface ActivityActions {
   onEdit: (a: Activity) => void;
   onDuplicate: (a: Activity) => void;
   onRemove: (a: Activity) => void;
+  onTogglePaid: (a: Activity) => void;
+}
+
+/** Preço com centavos só quando existem: "€ 18", "€ 12,50". Sem moeda, mostra só o número. */
+export function formatPrice(amount: string, currency: string | null): string {
+  const value = Number(amount);
+  const digits = Number.isInteger(value) ? 0 : 2;
+  if (!currency) return value.toLocaleString('pt-BR', { minimumFractionDigits: digits });
+  try {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value);
+  } catch {
+    return `${currency} ${amount}`;
+  }
+}
+
+/** Selo clicável de pagamento: mostra o preço por pessoa e se já foi pago. */
+export function PaidToggle({
+  activity,
+  onToggle,
+  pending = false,
+}: {
+  activity: Activity;
+  onToggle: (a: Activity) => void;
+  pending?: boolean;
+}) {
+  if (!activity.price) return null;
+  const price = formatPrice(activity.price, activity.currency);
+  const Icon = activity.paid ? CircleCheck : CircleDashed;
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(activity)}
+      disabled={pending}
+      aria-pressed={activity.paid}
+      aria-label={`${activity.name}: ${price} por pessoa, ${activity.paid ? 'pago. Clique para desfazer' : 'a pagar. Clique para marcar como pago'}`}
+      title={activity.paid ? 'Pago. Clique para desfazer.' : 'Clique para marcar como pago'}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] font-semibold tabular-nums transition-colors disabled:opacity-60',
+        activity.paid
+          ? 'border-fjord bg-fjord text-paper hover:bg-fjord-600'
+          : 'border-trail bg-white text-trail-700 hover:bg-trail/15',
+      )}
+    >
+      <Icon className="size-3.5" aria-hidden />
+      {price}
+      <span className="font-normal">{activity.paid ? 'pago' : 'a pagar'}</span>
+    </button>
+  );
 }
 
 export function timeRange(a: Pick<Activity, 'startTime' | 'endTime'>): string | null {
@@ -43,8 +104,6 @@ export function ActivityCard({
   actions: ActivityActions;
   className?: string;
 }) {
-  const price =
-    activity.price && activity.currency ? formatMoney(activity.price, activity.currency) : null;
   const cancelled = activity.status === 'CANCELLED';
   return (
     <div
@@ -76,7 +135,6 @@ export function ActivityCard({
           {activity.name}
         </span>
         <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
-          {price ? <span>{price}</span> : null}
           {activity.requiresBooking && activity.status !== 'BOOKED' ? (
             <span className="inline-flex items-center gap-1 text-trail-700">
               <Ticket className="size-3.5" aria-hidden />
@@ -91,6 +149,7 @@ export function ActivityCard({
           ) : null}
         </span>
       </button>
+      <PaidToggle activity={activity} onToggle={actions.onTogglePaid} />
       {compact ? null : (
         <span className="hidden sm:inline-flex">
           <ActivityStatusBadge status={activity.status} />
