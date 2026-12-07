@@ -78,7 +78,8 @@ describe('BoardView', () => {
     expect(screen.getByRole('heading', { name: 'Dia 3, seg 10 mai' })).toBeInTheDocument();
     expect(screen.getByText(/"Coliseu" termina depois do início de "Almoço"/)).toBeInTheDocument();
     expect(screen.getByText('Aula de culinária')).toBeInTheDocument();
-    expect(screen.getByText(/1 atividade esperando um dia/)).toBeInTheDocument();
+    expect(screen.getByText(/1 atividade sem dia/)).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Adicionar atividade sem dia' })).toBeInTheDocument();
   });
 });
 

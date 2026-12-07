@@ -48,6 +48,7 @@ import { formatDistance, plural } from '@/lib/format';
 import { ActivityCard, type ActivityActions, formatPrice } from './activity-card';
 import { useActivityMutations } from './api';
 import { cityNames, dayLabel } from './days';
+import { QuickAdd } from './quick-add';
 
 const NONE = 'none';
 const containerId = (dayIndex: number | null) => (dayIndex === null ? NONE : `day-${dayIndex}`);
@@ -351,15 +352,19 @@ export function BoardView({
             ),
           )}
         </div>
-        <div className="lg:sticky lg:top-4">
+        {/* No celular, a lista do que quero fazer vem antes dos dias. */}
+        <div className="order-first lg:sticky lg:top-4 lg:order-none">
           {renderColumn(
             NONE,
-            <header className="mb-3">
-              <h3 className="text-lg font-semibold">Sem data</h3>
-              <p className="text-[13px] text-ink-soft">
-                {plural(columns[NONE]?.length ?? 0, 'atividade', 'atividades')} esperando um dia.
-                Arraste para encaixar.
-              </p>
+            <header className="mb-3 space-y-3">
+              <div>
+                <h3 className="text-lg font-semibold">Quero fazer</h3>
+                <p className="text-[13px] text-ink-soft">
+                  {plural(columns[NONE]?.length ?? 0, 'atividade', 'atividades')} sem dia. Arraste
+                  para um dia ou use Montar roteiro.
+                </p>
+              </div>
+              <QuickAdd trip={trip} />
             </header>,
             <div className="mt-3 flex gap-1">
               <Button variant="ghost" size="sm" onClick={() => onWishlist(null)}>

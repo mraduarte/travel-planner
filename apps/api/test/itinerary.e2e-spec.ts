@@ -136,6 +136,39 @@ describe('Roteiro (integração)', () => {
     expect(unscheduled.find((x: { id: string }) => x.id === b.id).dayIndex).toBeNull();
   });
 
+  it('aplica o plano do montador: ordem por dia, horários e o que sobrou no fim', async () => {
+    const already = await create({ name: 'Já estava', dayIndex: 1 });
+    const a = await create({ name: 'Coliseu' });
+    const b = await create({ name: 'Fórum' });
+    const list = (
+      await http
+        .put(`${base()}/plan`)
+        .set('Authorization', auth)
+        .send({
+          days: [{ dayIndex: 1, ids: [b.id, a.id] }],
+          times: [
+            { id: b.id, startTime: '09:00', endTime: '11:00' },
+            { id: a.id, startTime: '11:20', endTime: '13:50' },
+          ],
+        })
+        .expect(200)
+    ).body;
+    const day1 = list.filter((x: { dayIndex: number }) => x.dayIndex === 1);
+    expect(day1.map((x: { name: string }) => x.name)).toEqual(['Fórum', 'Coliseu', 'Já estava']);
+    expect(day1[0]).toMatchObject({ startTime: '09:00', endTime: '11:00' });
+
+    await http
+      .put(`${base()}/plan`)
+      .set('Authorization', auth)
+      .send({
+        days: [
+          { dayIndex: 0, ids: [already.id] },
+          { dayIndex: 2, ids: [already.id] },
+        ],
+      })
+      .expect(400);
+  });
+
   it('não deixa mexer em atividades de outra pessoa', async () => {
     const a = await create({ name: 'A', dayIndex: 0 });
     const other = await signUp(app, 'outra@exemplo.com');

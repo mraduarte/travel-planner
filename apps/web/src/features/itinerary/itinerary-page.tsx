@@ -1,5 +1,5 @@
 import { type Activity, buildItineraryDays, type ItineraryDay } from '@travel/contracts';
-import { CalendarDays, ListOrdered, Plus, Rows3 } from 'lucide-react';
+import { CalendarDays, ListOrdered, Plus, Rows3, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ import { useActivities, useActivityMutations } from './api';
 import { BoardView } from './board-view';
 import { CalendarView } from './calendar-view';
 import { DayView } from './day-view';
+import { PlanDialog } from './plan-dialog';
 import { WishlistPicker } from './wishlist-picker';
 
 const views = [
@@ -41,6 +42,7 @@ export function ItineraryPage() {
   );
   const [wishlistDay, setWishlistDay] = useState<ItineraryDay | null | undefined>(undefined);
   const [removing, setRemoving] = useState<Activity | null>(null);
+  const [planning, setPlanning] = useState(false);
 
   const list = activities.data ?? [];
   const days = useMemo(() => buildItineraryDays(trip, list), [trip, list]);
@@ -107,7 +109,15 @@ export function ItineraryPage() {
           </p>
         ) : null}
         <Button
+          variant="secondary"
           className="ml-auto"
+          onClick={() => setPlanning(true)}
+          disabled={days.length === 0 || list.length === 0}
+        >
+          <Sparkles aria-hidden />
+          Montar roteiro
+        </Button>
+        <Button
           onClick={() => setDialog({ activity: null, day: view === 'dia' ? dayIndex : null })}
         >
           <Plus aria-hidden />
@@ -156,6 +166,14 @@ export function ItineraryPage() {
         categories={categories.data ?? []}
         activity={dialog?.activity ?? null}
         defaultDay={dialog?.day ?? null}
+      />
+      <PlanDialog
+        open={planning}
+        onOpenChange={setPlanning}
+        trip={trip}
+        days={days}
+        activities={list}
+        categories={categories.data ?? []}
       />
       <WishlistPicker
         open={wishlistDay !== undefined}
