@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
+
+/*
+ * Identidade "Fiorde": papel de mapa levemente esverdeado, tinta azul-petróleo
+ * e o ocre das marcações de trilha como única cor de destaque.
+ */
+@theme {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', sans-serif;
+
+  --color-paper: #f7f8f4;
+  --color-paper-deep: #eef1ea;
+  --color-ink: #0f2426;
+  --color-ink-soft: #4a5e5f;
+  --color-fjord: #123b3a;
+  --color-fjord-600: #1d5a57;
+  --color-fjord-100: #dfeae6;
+  --color-trail: #f2b33d;
+  --color-trail-700: #9a6a0c;
+  --color-contour: #d3dbd6;
+  --color-danger: #b4382a;
+  --color-danger-50: #fbeeec;
+
+  --radius-control: 10px;
+  --radius-panel: 18px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: 'ss01';
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight text-ink;
+    font-variation-settings: 'wdth' 90;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-fjord-600;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@keyframes draw-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
