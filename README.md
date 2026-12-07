@@ -2,7 +2,7 @@
 
 Planejador de viagens pessoal e genérico: destinos, roteiro diário, transportes, orçamento e despesas de qualquer viagem, ligados entre si. Plano do produto e fases: [docs/plano.md](docs/plano.md).
 
-Estado atual: **Fase 0 (fundação)**. Contas de usuário, autenticação, design system e a estrutura do monorepo.
+Estado atual: **Fase 1 (estrutura principal)**. Contas, dashboard de viagens, países e cidades com reordenação, busca de cidades e lugares no OpenStreetMap, wishlist, categorias e listas.
 
 ## Stack
 
@@ -62,6 +62,10 @@ packages/
   contracts/      schemas Zod e tipos compartilhados
 docs/             plano, decisões (ADRs) e guia de deploy
 ```
+
+## Integrações externas
+
+Todas gratuitas e sem chave, atrás de portas substituíveis. Detalhes, limites e como trocar de fornecedor em [docs/integracoes.md](docs/integracoes.md).
 
 ## Autenticação
 

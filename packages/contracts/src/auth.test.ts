@@ -31,3 +31,24 @@ describe('loginSchema', () => {
     expect(loginSchema.safeParse({ email: 'nao-e-email', password: 'x' }).success).toBe(false);
   });
 });
+
+import { createTripSchema } from './trips.js';
+
+describe('createTripSchema com valores de formulário', () => {
+  it('aceita campos opcionais vazios como null', () => {
+    const parsed = createTripSchema.parse({
+      name: 'X',
+      budgetAmount: '',
+      plannedDays: Number.NaN,
+      startDate: null,
+    });
+    expect(parsed.budgetAmount).toBeNull();
+    expect(parsed.plannedDays).toBeNull();
+  });
+
+  it('normaliza valor com vírgula', () => {
+    expect(createTripSchema.parse({ name: 'X', budgetAmount: '2500,50' }).budgetAmount).toBe(
+      '2500.50',
+    );
+  });
+});
