@@ -32,7 +32,10 @@ export default defineConfig({
   server: {
     port: 5173,
     // Mesmo domínio para o cookie de sessão: o front encaminha /api para a API.
-    proxy: { '/api': { target: 'http://localhost:3000', changeOrigin: false } },
+    // Se mudar PORT em apps/api/.env, rode o front com API_PORT igual.
+    proxy: {
+      '/api': { target: `http://localhost:${process.env.API_PORT ?? 3333}`, changeOrigin: false },
+    },
   },
   test: {
     environment: 'jsdom',
