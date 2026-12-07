@@ -26,10 +26,21 @@ import {
   formatMinutes,
   type ItineraryDay,
   type PlaceCategory,
+  type TransportLeg,
+  transportModeLabels,
   type TripDetail,
 } from '@travel/contracts';
-import { AlertTriangle, Bus, Footprints, GripVertical, Heart, Plus } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  Bus,
+  Footprints,
+  GripVertical,
+  Heart,
+  Plus,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
@@ -107,6 +118,8 @@ interface BoardViewProps {
   onAdd: (dayIndex: number | null) => void;
   onWishlist: (day: ItineraryDay | null) => void;
   onOpenDay: (dayIndex: number) => void;
+  /** Trechos de transporte, para mostrar no dia da viagem. */
+  legs?: TransportLeg[];
 }
 
 /** Lista de dias com arrastar e soltar entre dias e para o grupo "sem data". */
@@ -119,6 +132,7 @@ export function BoardView({
   onAdd,
   onWishlist,
   onOpenDay,
+  legs = [],
 }: BoardViewProps) {
   const m = useActivityMutations(trip.id);
   const byId = useMemo(() => new Map(activities.map((a) => [a.id, a])), [activities]);
@@ -268,6 +282,32 @@ export function BoardView({
     );
   };
 
+  const legLine = (date: string | null) => {
+    if (!date) return null;
+    const today = legs.filter((l) => l.date === date);
+    if (today.length === 0) return null;
+    return (
+      <ul className="w-full space-y-0.5 text-[13px]">
+        {today.map((leg) => {
+          const option = leg.options.find((o) => o.id === leg.selectedOptionId);
+          return (
+            <li key={leg.id}>
+              <Link
+                to="../transportes"
+                className="inline-flex items-center gap-1.5 text-fjord hover:underline"
+              >
+                <ArrowRightLeft className="size-3.5" aria-hidden />
+                {option
+                  ? `${transportModeLabels[option.mode]}${option.departureTime ? ` às ${option.departureTime}` : ''}, ${leg.fromName} para ${leg.toName}${option.paid ? ' (pago)' : ''}`
+                  : `${leg.fromName} para ${leg.toName}: transporte a escolher`}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
+
   const active = activeId ? byId.get(activeId) : null;
 
   return (
@@ -305,6 +345,7 @@ export function BoardView({
                     Atividade
                   </Button>
                 </span>
+                {legLine(day.date)}
                 {costLine(containerId(day.index))}
               </header>,
             ),

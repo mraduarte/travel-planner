@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney, plural } from '@/lib/format';
 import { useBudget, useSavings } from '@/features/finance/api';
 import { useActivities } from '@/features/itinerary/api';
+import { useTransport } from '@/features/transport/api';
 import { timeRange } from '@/features/itinerary/activity-card';
 import { dayLabel } from '@/features/itinerary/days';
 import { ActivityStatusBadge } from '@/features/itinerary/status';
@@ -17,6 +18,9 @@ export function OverviewPage() {
   const activities = useActivities(trip.id).data ?? [];
   const finance = useBudget(trip.id).data;
   const savings = useSavings(trip.id).data;
+  const legs = useTransport(trip.id).data ?? [];
+  const legsWithoutChoice = legs.filter((l) => !l.selectedOptionId).length;
+  const orphanLegs = legs.filter((l) => l.orphaned === 'PAID').length;
   const days = buildItineraryDays(trip, activities);
   // Durante a viagem, começa por hoje; antes dela, pelo primeiro dia.
   const today = new Date().toISOString().slice(0, 10);
@@ -58,6 +62,18 @@ export function OverviewPage() {
       : null,
     finance && trip.budgetAmount && finance.estimated > Number(trip.budgetAmount)
       ? { text: 'O estimado passou do orçamento. Veja onde ajustar.', to: 'orcamento' }
+      : null,
+    orphanLegs > 0
+      ? {
+          text: `${plural(orphanLegs, 'trecho reservado saiu', 'trechos reservados saíram')} da ordem das cidades.`,
+          to: 'transportes',
+        }
+      : null,
+    legsWithoutChoice > 0
+      ? {
+          text: `${plural(legsWithoutChoice, 'trecho está', 'trechos estão')} sem transporte escolhido.`,
+          to: 'transportes',
+        }
       : null,
     toBook.length > 0
       ? {

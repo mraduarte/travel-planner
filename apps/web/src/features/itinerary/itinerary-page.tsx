@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { QueryError } from '@/components/ui/query-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCategories } from '@/features/places/api';
+import { useTransport } from '@/features/transport/api';
 import { useTripContext } from '@/features/trips/trip-layout';
 import { cn } from '@/lib/cn';
 import { ActivityDialog } from './activity-dialog';
@@ -30,6 +31,7 @@ export function ItineraryPage() {
   const activities = useActivities(trip.id);
   const categories = useCategories();
   const m = useActivityMutations(trip.id);
+  const legs = useTransport(trip.id).data;
   const [params, setParams] = useSearchParams();
   const view = (views.find((v) => v.id === params.get('ver'))?.id ?? 'lista') as View;
   const dayIndex = Math.max(0, Number(params.get('dia') ?? 0) || 0);
@@ -128,6 +130,7 @@ export function ItineraryPage() {
           onAdd={(day) => setDialog({ activity: null, day })}
           onWishlist={setWishlistDay}
           onOpenDay={(day) => go('dia', day)}
+          legs={legs}
         />
       ) : view === 'dia' ? (
         <DayView

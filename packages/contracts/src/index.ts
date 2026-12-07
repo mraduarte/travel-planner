@@ -9,3 +9,4 @@ export * from './reference.js';
 export * from './trips.js';
 export * from './budget.js';
 export * from './finance.js';
+export * from './transport.js';

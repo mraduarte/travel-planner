@@ -2,7 +2,7 @@
 
 Planejador de viagens pessoal e genérico: destinos, roteiro diário, transportes, orçamento e despesas de qualquer viagem, ligados entre si. Plano do produto e fases: [docs/plano.md](docs/plano.md).
 
-Estado atual: **Fase 3 (financeiro)**. Além de viagens, destinos, lugares, roteiro dia a dia, calendário e mapa: orçamento por cidade e categoria, custos previstos, despesas com câmbio registrado, conversor de moedas e cofrinho mensal por viagem.
+Estado atual: **Fase 4 (transportes)**. Viagens, destinos, lugares, roteiro dia a dia, calendário, mapa, orçamento, despesas, câmbio, cofrinho e transportes entre as cidades com opções, origem do preço e marcação de pago.
 
 ## Stack
 

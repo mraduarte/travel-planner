@@ -69,6 +69,12 @@ export const routes = [
                 }),
               },
               {
+                path: 'transportes',
+                lazy: async () => ({
+                  Component: (await import('@/features/transport/transport-page')).TransportPage,
+                }),
+              },
+              {
                 path: 'lugares',
                 lazy: async () => ({
                   Component: (await import('@/features/places/places-page')).PlacesPage,

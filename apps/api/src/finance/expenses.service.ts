@@ -15,6 +15,7 @@ export function toExpense(row: ExpenseRow): Expense {
     tripId: row.tripId,
     cityId: row.cityId,
     activityId: row.activityId,
+    transportOptionId: row.transportOptionId,
     description: row.description,
     category: row.category,
     amount: row.amount,

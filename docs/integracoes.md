@@ -30,6 +30,10 @@ Para trocar de fornecedor, crie um adaptador que implemente a porta e registre-o
 - Os servidores públicos não têm garantia de disponibilidade. Para mais volume, dá para hospedar Photon e Nominatim próprios (Docker) apontando os adaptadores para eles.
 - "Passeios gratuitos" não tem marcação confiável no OSM, então essa categoria existe só para lugares salvos manualmente.
 
+## Transportes
+
+Não existe API pública e gratuita de preços de trem, ônibus e voo. Por isso a tela de transportes oferece **links de busca** (Rome2Rio, Google Maps em modo transporte público e Google Flights) já preenchidos com origem, destino e data. O preço que você encontra lá é salvo na opção com a origem informada (informado por você, estimativa ou confirmado). Nenhum preço de transporte é inventado ou raspado de site.
+
 ## Mapa (navegador)
 
 O mapa usa MapLibre GL com o estilo `liberty` do OpenFreeMap (`tiles.openfreemap.org`), gratuito e sem chave. A chamada sai direto do navegador, sem passar pela API. Se os tiles não carregarem, o mapa troca para um fundo liso e os marcadores e linhas continuam funcionando, com um aviso na tela.

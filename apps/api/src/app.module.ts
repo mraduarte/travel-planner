@@ -8,6 +8,7 @@ import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
 import { FinanceModule } from './finance/finance.module.js';
+import { TransportModule } from './transport/transport.module.js';
 import { ItineraryModule } from './itinerary/itinerary.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { ReferenceModule } from './reference/reference.module.js';
@@ -29,6 +30,7 @@ import { TripsModule } from './trips/trips.module.js';
     PlacesModule,
     ItineraryModule,
     FinanceModule,
+    TransportModule,
   ],
   controllers: [HealthController],
   providers: [
