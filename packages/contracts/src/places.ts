@@ -114,6 +114,8 @@ export interface Place {
   isFavorite: boolean;
   notes: string | null;
   listIds: string[];
+  /** Dias do roteiro em que o lugar já entrou (vazio = ainda só na wishlist). */
+  scheduledDays: number[];
   /** Distância em metros até a hospedagem/centro da cidade, quando há coordenadas. */
   distanceFromCityMeters: number | null;
   createdAt: string;
@@ -125,6 +127,11 @@ export const listPlacesQuerySchema = z.object({
   categoryId: z.uuid().optional(),
   listId: z.uuid().optional(),
   favorite: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  /** false = só os que ainda não entraram em nenhum dia do roteiro. */
+  scheduled: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),

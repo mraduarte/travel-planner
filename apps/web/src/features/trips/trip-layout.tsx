@@ -24,7 +24,9 @@ import { TripStatusBadge } from './components/trip-status';
 const tabs = [
   { to: '', label: 'Visão geral', end: true },
   { to: 'destinos', label: 'Destinos' },
+  { to: 'roteiro', label: 'Roteiro' },
   { to: 'lugares', label: 'Lugares' },
+  { to: 'mapa', label: 'Mapa' },
 ];
 
 export function useTripContext() {

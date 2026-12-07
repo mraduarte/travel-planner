@@ -6,10 +6,23 @@ import type {
   Place,
   UpdatePlaceData,
 } from '@travel/contracts';
-import { and, asc, desc, eq, gte, ilike, inArray, lte, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  lte,
+  notInArray,
+  type SQL,
+} from 'drizzle-orm';
 import { badRequest, conflict, notFound } from '../common/errors.js';
 import { haversineMeters } from '../common/geo.js';
 import {
+  activities,
   type PlaceRow,
   placeListItems,
   places,
@@ -41,6 +54,21 @@ export class PlacesService {
     if (query.minRating !== undefined) conditions.push(gte(places.rating, String(query.minRating)));
     if (query.maxPriceLevel !== undefined)
       conditions.push(lte(places.priceLevel, query.maxPriceLevel));
+    if (query.scheduled !== undefined) {
+      const scheduled = this.db
+        .select({ id: activities.placeId })
+        .from(activities)
+        .where(
+          and(
+            eq(activities.tripId, tripId),
+            isNotNull(activities.placeId),
+            isNotNull(activities.dayIndex),
+          ),
+        );
+      conditions.push(
+        query.scheduled ? inArray(places.id, scheduled) : notInArray(places.id, scheduled),
+      );
+    }
     if (query.listId) {
       const inList = this.db
         .select({ id: placeListItems.placeId })
@@ -156,6 +184,21 @@ export class PlacesService {
     for (const m of memberships)
       listsByPlace.set(m.placeId, [...(listsByPlace.get(m.placeId) ?? []), m.listId]);
 
+    const scheduledRows = await this.db
+      .select({ placeId: activities.placeId, dayIndex: activities.dayIndex })
+      .from(activities)
+      .where(and(inArray(activities.placeId, ids), isNotNull(activities.dayIndex)));
+    const daysByPlace = new Map<string, number[]>();
+    for (const r of scheduledRows) {
+      if (!r.placeId || r.dayIndex === null) continue;
+      const list = daysByPlace.get(r.placeId) ?? [];
+      if (!list.includes(r.dayIndex)) list.push(r.dayIndex);
+      daysByPlace.set(
+        r.placeId,
+        list.sort((a, b) => a - b),
+      );
+    }
+
     const cityIds = [
       ...new Set(rows.map((r) => r.cityId).filter((id): id is string => id !== null)),
     ];
@@ -198,6 +241,7 @@ export class PlacesService {
         isFavorite: row.isFavorite,
         notes: row.notes,
         listIds: listsByPlace.get(row.id) ?? [],
+        scheduledDays: daysByPlace.get(row.id) ?? [],
         distanceFromCityMeters: distance,
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),

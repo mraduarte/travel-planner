@@ -45,6 +45,18 @@ export const routes = [
                 }),
               },
               {
+                path: 'roteiro',
+                lazy: async () => ({
+                  Component: (await import('@/features/itinerary/itinerary-page')).ItineraryPage,
+                }),
+              },
+              {
+                path: 'mapa',
+                lazy: async () => ({
+                  Component: (await import('@/features/map/map-page')).MapPage,
+                }),
+              },
+              {
                 path: 'lugares',
                 lazy: async () => ({
                   Component: (await import('@/features/places/places-page')).PlacesPage,
