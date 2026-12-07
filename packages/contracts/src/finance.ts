@@ -100,6 +100,7 @@ const expenseFields = {
   category: costCategorySchema,
   cityId: z.uuid().nullable().optional(),
   activityId: z.uuid().nullable().optional(),
+  transportOptionId: z.uuid().nullable().optional(),
   amount: moneyAmountSchema,
   currency: currencyCodeSchema,
   date: isoDateSchema,
@@ -119,6 +120,7 @@ export interface Expense {
   tripId: string;
   cityId: string | null;
   activityId: string | null;
+  transportOptionId: string | null;
   description: string;
   category: CostCategory;
   amount: string;

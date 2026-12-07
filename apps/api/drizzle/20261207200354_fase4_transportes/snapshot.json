@@ -1,0 +1,1017 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "015c1e50-e729-4f01-a9a1-b2157826f2e1",
+  "prevIds": [
+    "de9c4f6e-4252-4e29-aca9-bca13c8bfb24"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "leg_kind"
+      ],
+      "writes": [
+        "s|enum|public.leg_kind",
+        "n|enum|public.leg_kind",
+        "e|enum|public.leg_kind",
+        "n|type|public.leg_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "price_unit"
+      ],
+      "writes": [
+        "s|enum|public.price_unit",
+        "n|enum|public.price_unit",
+        "e|enum|public.price_unit",
+        "n|type|public.price_unit"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "transport_mode"
+      ],
+      "writes": [
+        "s|enum|public.transport_mode",
+        "n|enum|public.transport_mode",
+        "e|enum|public.transport_mode",
+        "n|type|public.transport_mode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "transport_legs"
+      ],
+      "writes": [
+        "s|tbl|public.transport_legs",
+        "n|tbl|public.transport_legs",
+        "e|tbl|public.transport_legs",
+        "n|rel|public.transport_legs",
+        "n|type|public.transport_legs",
+        "n|rel|public.transport_legs_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.leg_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "transport_options"
+      ],
+      "writes": [
+        "s|tbl|public.transport_options",
+        "n|tbl|public.transport_options",
+        "e|tbl|public.transport_options",
+        "n|rel|public.transport_options",
+        "n|type|public.transport_options",
+        "n|rel|public.transport_options_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.transport_mode",
+        "n|enum|public.price_source",
+        "n|enum|public.price_unit"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "expenses",
+        "transport_option_id"
+      ],
+      "writes": [
+        "s|col|public.expenses.transport_option_id",
+        "n|col|public.expenses.transport_option_id",
+        "e|col|public.expenses.transport_option_id"
+      ],
+      "reads": [
+        "n|tbl|public.expenses",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transport_legs",
+        "transport_legs_trip_idx"
+      ],
+      "writes": [
+        "s|idx|public.transport_legs_trip_idx",
+        "n|idx|public.transport_legs_trip_idx",
+        "e|idx|public.transport_legs_trip_idx",
+        "n|rel|public.transport_legs_trip_idx"
+      ],
+      "reads": [
+        "n|tbl|public.transport_legs",
+        "n|sch|public",
+        "n|col|public.transport_legs.trip_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transport_legs",
+        "transport_legs_auto_pair_idx"
+      ],
+      "writes": [
+        "s|idx|public.transport_legs_auto_pair_idx",
+        "n|idx|public.transport_legs_auto_pair_idx",
+        "e|idx|public.transport_legs_auto_pair_idx",
+        "n|rel|public.transport_legs_auto_pair_idx"
+      ],
+      "reads": [
+        "n|tbl|public.transport_legs",
+        "n|sch|public",
+        "n|col|public.transport_legs.trip_id",
+        "n|col|public.transport_legs.from_city_id",
+        "n|col|public.transport_legs.to_city_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transport_options",
+        "transport_options_leg_idx"
+      ],
+      "writes": [
+        "s|idx|public.transport_options_leg_idx",
+        "n|idx|public.transport_options_leg_idx",
+        "e|idx|public.transport_options_leg_idx",
+        "n|rel|public.transport_options_leg_idx"
+      ],
+      "reads": [
+        "n|tbl|public.transport_options",
+        "n|sch|public",
+        "n|col|public.transport_options.leg_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "expenses"
+      ],
+      "writes": [
+        "s|fk|public.expenses.expenses_transport_option_id_transport_options_id_fkey",
+        "n|fk|public.expenses.expenses_transport_option_id_transport_options_id_fkey",
+        "e|fk|public.expenses.expenses_transport_option_id_transport_options_id_fkey",
+        "n|con|public.expenses.expenses_transport_option_id_transport_options_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.expenses",
+        "n|sch|public",
+        "n|tbl|public.transport_options",
+        "n|sch|public",
+        "n|col|public.expenses.transport_option_id",
+        "n|col|public.transport_options.id",
+        "e|uniqueness|public.transport_options.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transport_legs"
+      ],
+      "writes": [
+        "s|fk|public.transport_legs.transport_legs_trip_id_trips_id_fkey",
+        "n|fk|public.transport_legs.transport_legs_trip_id_trips_id_fkey",
+        "e|fk|public.transport_legs.transport_legs_trip_id_trips_id_fkey",
+        "n|con|public.transport_legs.transport_legs_trip_id_trips_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transport_legs",
+        "n|sch|public",
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.transport_legs.trip_id",
+        "n|col|public.trips.id",
+        "e|uniqueness|public.trips.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transport_legs"
+      ],
+      "writes": [
+        "s|fk|public.transport_legs.transport_legs_from_city_id_trip_cities_id_fkey",
+        "n|fk|public.transport_legs.transport_legs_from_city_id_trip_cities_id_fkey",
+        "e|fk|public.transport_legs.transport_legs_from_city_id_trip_cities_id_fkey",
+        "n|con|public.transport_legs.transport_legs_from_city_id_trip_cities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transport_legs",
+        "n|sch|public",
+        "n|tbl|public.trip_cities",
+        "n|sch|public",
+        "n|col|public.transport_legs.from_city_id",
+        "n|col|public.trip_cities.id",
+        "e|uniqueness|public.trip_cities.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transport_legs"
+      ],
+      "writes": [
+        "s|fk|public.transport_legs.transport_legs_to_city_id_trip_cities_id_fkey",
+        "n|fk|public.transport_legs.transport_legs_to_city_id_trip_cities_id_fkey",
+        "e|fk|public.transport_legs.transport_legs_to_city_id_trip_cities_id_fkey",
+        "n|con|public.transport_legs.transport_legs_to_city_id_trip_cities_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transport_legs",
+        "n|sch|public",
+        "n|tbl|public.trip_cities",
+        "n|sch|public",
+        "n|col|public.transport_legs.to_city_id",
+        "n|col|public.trip_cities.id",
+        "e|uniqueness|public.trip_cities.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "transport_options"
+      ],
+      "writes": [
+        "s|fk|public.transport_options.transport_options_leg_id_transport_legs_id_fkey",
+        "n|fk|public.transport_options.transport_options_leg_id_transport_legs_id_fkey",
+        "e|fk|public.transport_options.transport_options_leg_id_transport_legs_id_fkey",
+        "n|con|public.transport_options.transport_options_leg_id_transport_legs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.transport_options",
+        "n|sch|public",
+        "n|tbl|public.transport_legs",
+        "n|sch|public",
+        "n|col|public.transport_options.leg_id",
+        "n|col|public.transport_legs.id",
+        "e|uniqueness|public.transport_legs.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "transport_legs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "transport_options",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "leg_kind",
+        "values": [
+          "AUTO",
+          "START",
+          "END"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "price_unit",
+        "values": [
+          "PER_PERSON",
+          "TOTAL"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "transport_mode",
+        "values": [
+          "TRAIN",
+          "BUS",
+          "FLIGHT",
+          "CAR",
+          "FERRY",
+          "OTHER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "expenses",
+        "name": "transport_option_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "trip_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "kind",
+        "type": "leg_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "from_city_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "to_city_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "from_name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "to_name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "selected_option_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "leg_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "mode",
+        "type": "transport_mode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "company",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "departure_time",
+        "type": "char(5)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "arrival_time",
+        "type": "char(5)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "duration_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "price",
+        "type": "numeric(12,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "currency",
+        "type": "char(3)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "price_source",
+        "type": "price_source",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'MANUAL'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "price_unit",
+        "type": "price_unit",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'PER_PERSON'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "booking_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "transport_legs_trip_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "trip_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "transport_legs_auto_pair_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "trip_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "from_city_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "to_city_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"kind\" = 'AUTO'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "transport_options_leg_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "leg_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "expenses",
+        "name": "expenses_transport_option_id_transport_options_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "transport_option_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transport_options",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "transport_legs_trip_id_trips_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "trip_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trips",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "transport_legs_from_city_id_trip_cities_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "from_city_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_cities",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "transport_legs_to_city_id_trip_cities_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "to_city_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "trip_cities",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "transport_options_leg_id_transport_legs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "leg_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "transport_legs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_legs",
+        "name": "transport_legs_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transport_options",
+        "name": "transport_options_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

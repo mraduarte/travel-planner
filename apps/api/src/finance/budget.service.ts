@@ -1,8 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { type BudgetSummary, buildBudgetSummary, type CostCategory } from '@travel/contracts';
-import { eq } from 'drizzle-orm';
-import { activities, budgetItems, expenses, placeCategories } from '../db/schema.js';
+import {
+  type BudgetSummary,
+  buildBudgetSummary,
+  type CostCategory,
+  transportModeLabels,
+} from '@travel/contracts';
+import { and, eq } from 'drizzle-orm';
+import {
+  activities,
+  budgetItems,
+  expenses,
+  placeCategories,
+  transportLegs,
+  transportOptions,
+} from '../db/schema.js';
 import type { Database } from '../db/types.js';
 import { RatesService } from '../integrations/rates/rates.service.js';
 import { TripsService } from '../trips/trips.service.js';
@@ -26,7 +38,7 @@ export class BudgetService {
 
   async summary(userId: string, tripId: string): Promise<BudgetSummary> {
     const trip = await this.trips.get(userId, tripId);
-    const [activityRows, itemRows, expenseRows] = await Promise.all([
+    const [activityRows, itemRows, expenseRows, transportRows] = await Promise.all([
       this.db
         .select({
           id: activities.id,
@@ -43,7 +55,31 @@ export class BudgetService {
         .where(eq(activities.tripId, tripId)),
       this.db.select().from(budgetItems).where(eq(budgetItems.tripId, tripId)),
       this.db.select().from(expenses).where(eq(expenses.tripId, tripId)),
+      this.db
+        .select({ leg: transportLegs, option: transportOptions })
+        .from(transportLegs)
+        .innerJoin(
+          transportOptions,
+          and(
+            eq(transportOptions.id, transportLegs.selectedOptionId),
+            eq(transportOptions.legId, transportLegs.id),
+          ),
+        )
+        .where(eq(transportLegs.tripId, tripId)),
     ]);
+    // A opção escolhida de cada trecho entra como custo previsto de transporte.
+    const transportItems = transportRows
+      .filter(({ option }) => option.price !== null)
+      .map(({ leg, option }) => ({
+        id: option.id,
+        description: `${transportModeLabels[option.mode]} ${leg.fromName} para ${leg.toName}`,
+        cityId: leg.toCityId,
+        category: 'TRANSPORT' as const,
+        amount: option.price!,
+        currency: option.currency ?? trip.currency,
+        unit: option.priceUnit === 'PER_PERSON' ? ('PER_PERSON' as const) : ('TOTAL' as const),
+        priceSource: option.priceSource,
+      }));
 
     const converter = await this.rates.converterTo(trip.currency);
     const cities = trip.destinations.flatMap((c) => c.cities);
@@ -64,7 +100,7 @@ export class BudgetService {
           category: costCategoryForSlug(a.slug),
           cancelled: a.status === 'CANCELLED',
         })),
-        items: itemRows,
+        items: [...itemRows, ...transportItems],
         expenses: expenseRows,
       },
       (amount, from) => converter.convert(amount, from),

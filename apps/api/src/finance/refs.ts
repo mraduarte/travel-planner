@@ -1,13 +1,19 @@
 import { and, eq } from 'drizzle-orm';
 import { badRequest } from '../common/errors.js';
-import { activities, tripCities, tripCountries } from '../db/schema.js';
+import {
+  activities,
+  transportLegs,
+  transportOptions,
+  tripCities,
+  tripCountries,
+} from '../db/schema.js';
 import type { Database } from '../db/types.js';
 
 /** Garante que cidade e atividade informadas pertencem à viagem. */
 export async function assertTripRefs(
   db: Database,
   tripId: string,
-  refs: { cityId?: string | null; activityId?: string | null },
+  refs: { cityId?: string | null; activityId?: string | null; transportOptionId?: string | null },
 ) {
   if (refs.cityId) {
     const [city] = await db
@@ -25,6 +31,16 @@ export async function assertTripRefs(
       .where(and(eq(activities.id, refs.activityId), eq(activities.tripId, tripId)))
       .limit(1);
     if (!activity) throw badRequest('Atividade não pertence a esta viagem', 'activityId');
+  }
+  if (refs.transportOptionId) {
+    const [option] = await db
+      .select({ id: transportOptions.id })
+      .from(transportOptions)
+      .innerJoin(transportLegs, eq(transportLegs.id, transportOptions.legId))
+      .where(and(eq(transportOptions.id, refs.transportOptionId), eq(transportLegs.tripId, tripId)))
+      .limit(1);
+    if (!option)
+      throw badRequest('Opção de transporte não pertence a esta viagem', 'transportOptionId');
   }
 }
 

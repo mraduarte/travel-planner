@@ -14,9 +14,11 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -358,6 +360,9 @@ export const expenses = pgTable(
       .references(() => trips.id, { onDelete: 'cascade' }),
     cityId: uuid('city_id').references(() => tripCities.id, { onDelete: 'set null' }),
     activityId: uuid('activity_id').references(() => activities.id, { onDelete: 'set null' }),
+    transportOptionId: uuid('transport_option_id').references(() => transportOptions.id, {
+      onDelete: 'set null',
+    }),
     description: varchar('description', { length: 200 }).notNull(),
     category: costCategory('category').notNull(),
     amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
@@ -399,3 +404,72 @@ export const savingsEntries = pgTable(
   },
   (table) => [primaryKey({ columns: [table.tripId, table.month] })],
 );
+
+/* ───────────── Fase 4: transportes ───────────── */
+
+export const transportMode = pgEnum('transport_mode', [
+  'TRAIN',
+  'BUS',
+  'FLIGHT',
+  'CAR',
+  'FERRY',
+  'OTHER',
+]);
+export const priceUnit = pgEnum('price_unit', ['PER_PERSON', 'TOTAL']);
+export const legKind = pgEnum('leg_kind', ['AUTO', 'START', 'END']);
+
+/**
+ * Trecho entre dois pontos. AUTO liga cidades consecutivas e é recriado quando a ordem muda;
+ * START/END são ida e volta livres. Os nomes ficam gravados para o trecho continuar legível
+ * mesmo se a cidade for removida.
+ */
+export const transportLegs = pgTable(
+  'transport_legs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    kind: legKind('kind').notNull(),
+    fromCityId: uuid('from_city_id').references(() => tripCities.id, { onDelete: 'set null' }),
+    toCityId: uuid('to_city_id').references(() => tripCities.id, { onDelete: 'set null' }),
+    fromName: varchar('from_name', { length: 120 }).notNull(),
+    toName: varchar('to_name', { length: 120 }).notNull(),
+    date: date('date'),
+    selectedOptionId: uuid('selected_option_id'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [
+    index('transport_legs_trip_idx').on(table.tripId),
+    // Um único trecho automático por par de cidades: evita duplicar se duas telas sincronizarem juntas.
+    uniqueIndex('transport_legs_auto_pair_idx')
+      .on(table.tripId, table.fromCityId, table.toCityId)
+      .where(sql`${table.kind} = 'AUTO'`),
+  ],
+);
+export type TransportLegRow = typeof transportLegs.$inferSelect;
+
+export const transportOptions = pgTable(
+  'transport_options',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    legId: uuid('leg_id')
+      .notNull()
+      .references(() => transportLegs.id, { onDelete: 'cascade' }),
+    mode: transportMode('mode').notNull(),
+    company: varchar('company', { length: 120 }),
+    departureTime: char('departure_time', { length: 5 }),
+    arrivalTime: char('arrival_time', { length: 5 }),
+    durationMinutes: integer('duration_minutes'),
+    price: numeric('price', { precision: 12, scale: 2 }),
+    currency: char('currency', { length: 3 }),
+    priceSource: priceSource('price_source').notNull().default('MANUAL'),
+    priceUnit: priceUnit('price_unit').notNull().default('PER_PERSON'),
+    bookingUrl: text('booking_url'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [index('transport_options_leg_idx').on(table.legId)],
+);
+export type TransportOptionRow = typeof transportOptions.$inferSelect;

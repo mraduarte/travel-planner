@@ -10,7 +10,7 @@ O plano completo (arquitetura, modelagem, integrações, limites das APIs gratui
 | 1. Estrutura principal (entregue) | Dashboard, viagens, países e cidades, lugares, wishlist | Criar viagem sem datas, adicionar 3 cidades e salvar lugares na wishlist  |
 | 2. Planejamento (entregue)        | Roteiro diário, calendário, timeline, mapa              | Mover atividade entre dias reflete na timeline, no calendário e no mapa   |
 | 3. Financeiro (entregue)          | Câmbio, orçamento, despesas, cofrinho                   | Adicionar um ingresso ao roteiro altera o orçamento da cidade e da viagem |
-| 4. Transportes                    | Trechos, opções com origem do preço, links externos     | Reordenar cidades recria os trechos e preserva reservas com alerta        |
+| 4. Transportes (entregue)         | Trechos, opções com origem do preço, links externos     | Reordenar cidades recria os trechos e preserva reservas com alerta        |
 | 5. IA                             | Assistente com ferramentas do backend                   | Responder "quanto custa mais 3 dias aqui" com números do banco e origem   |
 | 6. Finalização                    | Checklist, mobile, E2E, desempenho                      | Revisão geral                                                             |
 

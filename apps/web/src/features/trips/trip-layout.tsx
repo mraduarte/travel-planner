@@ -25,6 +25,7 @@ const tabs = [
   { to: '', label: 'Visão geral', end: true },
   { to: 'destinos', label: 'Destinos' },
   { to: 'roteiro', label: 'Roteiro' },
+  { to: 'transportes', label: 'Transportes' },
   { to: 'lugares', label: 'Lugares' },
   { to: 'mapa', label: 'Mapa' },
   { to: 'orcamento', label: 'Orçamento' },
