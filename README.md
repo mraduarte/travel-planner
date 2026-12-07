@@ -26,12 +26,12 @@ npm install
 npm run db:up                               # sobe o Postgres em localhost:5432
 cp apps/api/.env.example apps/api/.env      # ajuste JWT_ACCESS_SECRET
 npm run db:migrate                          # aplica as migrations
-npm run dev                                 # API em :3333 e front em :5173
+npm run dev                                 # API em :4310 e front em :5173
 ```
 
 Abra http://localhost:5173. O front encaminha `/api` para a API (proxy do Vite), então o cookie de sessão fica no mesmo domínio.
 
-A API usa a porta 3333 para não brigar com outros projetos na 3000. Para trocar, mude `PORT` em `apps/api/.env` e rode com a mesma porta no front: `API_PORT=4000 npm run dev`.
+A API usa a porta 4310, pouco usada por outros projetos. Para trocar, defina `PORT` em `apps/api/.env`; o front lê o mesmo arquivo e acompanha a porta.
 
 ## Scripts
 

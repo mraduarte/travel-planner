@@ -1,7 +1,21 @@
 /// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+
+/** Lê PORT de apps/api/.env para o proxy apontar sempre para a mesma porta da API. */
+function apiPort(): string {
+  if (process.env.API_PORT) return process.env.API_PORT;
+  try {
+    const env = readFileSync(new URL('../api/.env', import.meta.url), 'utf8');
+    const match = env.match(/^PORT=(\d+)/m);
+    if (match) return match[1]!;
+  } catch {
+    // sem .env: usa a porta padrão da API
+  }
+  return '4310';
+}
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -32,9 +46,9 @@ export default defineConfig({
   server: {
     port: 5173,
     // Mesmo domínio para o cookie de sessão: o front encaminha /api para a API.
-    // Se mudar PORT em apps/api/.env, rode o front com API_PORT igual.
+    // A porta vem de apps/api/.env (PORT) ou do padrão da API (4310).
     proxy: {
-      '/api': { target: `http://localhost:${process.env.API_PORT ?? 3333}`, changeOrigin: false },
+      '/api': { target: `http://localhost:${apiPort()}`, changeOrigin: false },
     },
   },
   test: {
