@@ -21,8 +21,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
   build: {
-    // O pedaço "react" (react-dom + react-router) passa um pouco de 500 kB sozinho; o código do app fica bem abaixo.
-    chunkSizeWarningLimit: 560,
+    // Só o pedaço "maplibre" (motor do mapa, ~1,1 MB, ~300 kB com gzip) passa de 500 kB, e ele
+    // só é baixado quando a aba Mapa é aberta. O resto fica abaixo de 350 kB.
+    chunkSizeWarningLimit: 1150,
     rolldownOptions: {
       output: {
         // Bibliotecas em pedaços próprios: mudam pouco e ficam em cache entre deploys.
@@ -38,6 +39,7 @@ export default defineConfig({
               test: /node_modules[\\/].*(@radix-ui|@floating-ui|sonner|cmdk|tailwind-merge|lucide-react)/,
             },
             { name: 'data', test: /node_modules[\\/].*@tanstack/ },
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ },
           ],
         },
       },

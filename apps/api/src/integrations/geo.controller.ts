@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   type GeoResult,
@@ -7,6 +7,9 @@ import {
   type PlaceSearchQueryData,
   placeSearchQuerySchema,
   type PlaceSearchResult,
+  type RouteQueryData,
+  routeQuerySchema,
+  type RouteResult,
 } from '@travel/contracts';
 import { GeoService, type WithMeta } from './geo.service.js';
 
@@ -30,5 +33,13 @@ export class GeoController {
     @Query({ schema: placeSearchQuerySchema }) query: PlaceSearchQueryData,
   ): Promise<WithMeta<PlaceSearchResult[]>> {
     return this.geo.searchPlaces(query);
+  }
+
+  /** POST porque a lista de pontos não cabe bem numa query string. Não grava nada. */
+  @Post('route')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(SEARCH_LIMIT)
+  route(@Body({ schema: routeQuerySchema }) body: RouteQueryData): Promise<RouteResult> {
+    return this.geo.route(body);
   }
 }

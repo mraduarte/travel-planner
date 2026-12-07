@@ -1,14 +1,36 @@
-import { travelStyleLabels } from '@travel/contracts';
+import { buildItineraryDays, daysBetween, travelStyleLabels } from '@travel/contracts';
 import { ArrowRight, CalendarClock, Lightbulb, MapPinned } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney, plural } from '@/lib/format';
+import { useActivities } from '@/features/itinerary/api';
+import { timeRange } from '@/features/itinerary/activity-card';
+import { dayLabel } from '@/features/itinerary/days';
+import { ActivityStatusBadge } from '@/features/itinerary/status';
 import { useTripContext } from '../trip-layout';
 
 export function OverviewPage() {
   const { trip } = useTripContext();
   const cities = trip.destinations.flatMap((c) => c.cities);
+  const activities = useActivities(trip.id).data ?? [];
+  const days = buildItineraryDays(trip, activities);
+  // Durante a viagem, começa por hoje; antes dela, pelo primeiro dia.
+  const today = new Date().toISOString().slice(0, 10);
+  const fromDay = trip.startDate ? Math.max(0, daysBetween(trip.startDate, today)) : 0;
+  const upcoming = activities
+    .filter(
+      (a) =>
+        a.dayIndex !== null &&
+        a.dayIndex >= fromDay &&
+        a.status !== 'CANCELLED' &&
+        a.status !== 'VISITED',
+    )
+    .slice(0, 5);
+  const toBook = activities.filter(
+    (a) => a.requiresBooking && a.status !== 'BOOKED' && a.status !== 'CANCELLED',
+  );
+  const unscheduled = activities.filter((a) => a.dayIndex === null).length;
   const budget = formatMoney(trip.budgetAmount, trip.currency);
   const perPerson =
     trip.budgetAmount && trip.travelers > 1
@@ -30,6 +52,18 @@ export function OverviewPage() {
       : null,
     !trip.budgetAmount
       ? { text: 'Defina um orçamento total para acompanhar os gastos depois.', to: null }
+      : null,
+    toBook.length > 0
+      ? {
+          text: `${plural(toBook.length, 'atividade precisa', 'atividades precisam')} de reserva.`,
+          to: 'roteiro',
+        }
+      : null,
+    unscheduled > 0
+      ? {
+          text: `${plural(unscheduled, 'atividade está', 'atividades estão')} sem dia definido.`,
+          to: 'roteiro',
+        }
       : null,
     trip.placeCount === 0 && cities.length > 0
       ? { text: 'Explore lugares perto das cidades e salve na wishlist.', to: 'lugares' }
@@ -118,6 +152,57 @@ export function OverviewPage() {
                 </li>
               ))}
             </ol>
+          )}
+        </section>
+
+        <section aria-labelledby="upcoming-title">
+          <div className="flex items-center justify-between">
+            <h2 id="upcoming-title" className="text-xl font-semibold">
+              Próximas atividades
+            </h2>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="roteiro">
+                Ver roteiro
+                <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          </div>
+          {upcoming.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-soft">
+              Nada agendado por enquanto.{' '}
+              <Link
+                to="roteiro"
+                className="font-semibold text-fjord underline-offset-4 hover:underline"
+              >
+                Monte o dia a dia
+              </Link>{' '}
+              com os lugares da wishlist.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-contour rounded-[var(--radius-panel)] border border-contour bg-white">
+              {upcoming.map((a) => {
+                const day = days[a.dayIndex!];
+                return (
+                  <li key={a.id}>
+                    <Link
+                      to={`roteiro?ver=dia&dia=${a.dayIndex}`}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-paper-deep/60"
+                    >
+                      <span className="w-32 shrink-0 text-[13px] text-ink-soft">
+                        {day ? dayLabel(day) : `Dia ${a.dayIndex! + 1}`}
+                        {a.startTime ? (
+                          <span className="block font-semibold tabular-nums text-fjord">
+                            {timeRange(a)}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
+                      <ActivityStatusBadge status={a.status} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 

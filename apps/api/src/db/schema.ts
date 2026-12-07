@@ -252,3 +252,55 @@ export type TripCityRow = typeof tripCities.$inferSelect;
 export type PlaceCategoryRow = typeof placeCategories.$inferSelect;
 export type PlaceRow = typeof places.$inferSelect;
 export type PlaceListRow = typeof placeLists.$inferSelect;
+
+/* ───────────── Fase 2: roteiro ───────────── */
+
+export const activityStatus = pgEnum('activity_status', [
+  'WANT_TO_VISIT',
+  'NEEDS_PLANNING',
+  'PLANNED',
+  'BOOKED',
+  'VISITED',
+  'CANCELLED',
+]);
+
+/**
+ * Atividade do roteiro. `day_index` guarda o dia pela posição (0 = primeiro dia), não pela data:
+ * se as datas da viagem mudarem, as atividades acompanham sem se perder. null = sem data definida.
+ */
+export const activities = pgTable(
+  'activities',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trips.id, { onDelete: 'cascade' }),
+    placeId: uuid('place_id').references(() => places.id, { onDelete: 'set null' }),
+    cityId: uuid('city_id').references(() => tripCities.id, { onDelete: 'set null' }),
+    categoryId: uuid('category_id').references(() => placeCategories.id, { onDelete: 'set null' }),
+    dayIndex: smallint('day_index'),
+    position: varchar('position', { length: 64 }).notNull(),
+    name: varchar('name', { length: 200 }).notNull(),
+    address: varchar('address', { length: 400 }),
+    lat: doublePrecision('lat'),
+    lng: doublePrecision('lng'),
+    startTime: char('start_time', { length: 5 }),
+    endTime: char('end_time', { length: 5 }),
+    durationMinutes: integer('duration_minutes'),
+    price: numeric('price', { precision: 12, scale: 2 }),
+    currency: char('currency', { length: 3 }),
+    priceSource: priceSource('price_source'),
+    officialUrl: text('official_url'),
+    photoUrl: text('photo_url'),
+    requiresBooking: boolean('requires_booking').notNull().default(false),
+    status: activityStatus('status').notNull().default('PLANNED'),
+    notes: text('notes'),
+    ...timestamps,
+  },
+  (table) => [
+    index('activities_trip_day_idx').on(table.tripId, table.dayIndex),
+    index('activities_place_idx').on(table.placeId),
+  ],
+);
+
+export type ActivityRow = typeof activities.$inferSelect;

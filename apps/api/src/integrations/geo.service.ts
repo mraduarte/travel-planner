@@ -6,14 +6,19 @@ import {
   type PlaceSearchQueryData,
   type PlaceSearchResult,
   type ProviderMeta,
+  type RouteQueryData,
+  type RouteResult,
+  estimateLeg,
 } from '@travel/contracts';
 import { AppException } from '../common/app-exception.js';
 import { ProviderCacheService } from './cache/provider-cache.service.js';
 import { GEOCODING_PROVIDERS, type GeocodingProvider } from './ports/geocoding.port.js';
 import { PLACES_PROVIDER, type PlacesProvider } from './ports/places.port.js';
+import { ROUTING_PROVIDER, type RoutingProvider } from './ports/routing.port.js';
 
 const GEOCODE_TTL = 90 * 24 * 60 * 60 * 1000;
 const PLACES_TTL = 7 * 24 * 60 * 60 * 1000;
+const ROUTE_TTL = 30 * 24 * 60 * 60 * 1000;
 
 export interface WithMeta<T> {
   results: T;
@@ -36,6 +41,7 @@ export class GeoService {
   constructor(
     @Inject(GEOCODING_PROVIDERS) private readonly geocoders: GeocodingProvider[],
     @Inject(PLACES_PROVIDER) private readonly places: PlacesProvider,
+    @Inject(ROUTING_PROVIDER) private readonly routing: RoutingProvider,
     private readonly cache: ProviderCacheService,
   ) {}
 
@@ -94,6 +100,36 @@ export class GeoService {
     } catch (error) {
       this.logger.warn(`Busca de lugares falhou: ${(error as Error).message}`);
       throw unavailable('lugares');
+    }
+  }
+
+  /**
+   * Tempo e distância entre pontos consecutivos. Se o roteador estiver fora do ar,
+   * devolve a estimativa por linha reta (marcada como `estimate`) em vez de falhar.
+   */
+  async route(query: RouteQueryData): Promise<RouteResult> {
+    const key = {
+      mode: query.mode,
+      points: query.points.map((p) => [Number(p.lat.toFixed(5)), Number(p.lng.toFixed(5))]),
+    };
+    try {
+      const cached = await this.cache.getOrFetch(this.routing.name, key, ROUTE_TTL, () =>
+        this.routing.route(query),
+      );
+      return {
+        legs: cached.value,
+        source: 'osrm',
+        mode: query.mode,
+        fetchedAt: cached.fetchedAt.toISOString(),
+      };
+    } catch (error) {
+      this.logger.warn(`Roteamento falhou, usando estimativa: ${(error as Error).message}`);
+      return {
+        legs: query.points.slice(1).map((b, i) => estimateLeg(query.points[i]!, b, query.mode)),
+        source: 'estimate',
+        mode: query.mode,
+        fetchedAt: new Date().toISOString(),
+      };
     }
   }
 }
