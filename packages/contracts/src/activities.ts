@@ -124,6 +124,19 @@ export interface Activity {
   updatedAt: string;
 }
 
+/** Aplica um plano do montador: ordem final de cada dia e horários sugeridos. */
+export const applyPlanSchema = z.object({
+  days: z
+    .array(z.object({ dayIndex: z.number().int().min(0).max(365), ids: z.array(z.uuid()) }))
+    .max(366),
+  times: z
+    .array(z.object({ id: z.uuid(), startTime: optionalTime, endTime: optionalTime }))
+    .max(2000)
+    .default([]),
+});
+export type ApplyPlanInput = z.input<typeof applyPlanSchema>;
+export type ApplyPlanData = z.output<typeof applyPlanSchema>;
+
 /** Marca a atividade como paga, lançando a despesa (preço por pessoa × viajantes). */
 export const payActivitySchema = z.object({
   date: optionalDate,

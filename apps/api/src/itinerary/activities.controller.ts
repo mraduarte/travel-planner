@@ -15,6 +15,8 @@ import {
   type CreateActivityData,
   createActivitySchema,
   idParamSchema,
+  type ApplyPlanData,
+  applyPlanSchema,
   type MoveActivitiesInput,
   type PayActivityData,
   payActivitySchema,
@@ -56,6 +58,16 @@ export class ActivitiesController {
     @Body({ schema: moveActivitiesSchema }) body: MoveActivitiesInput,
   ): Promise<Activity[]> {
     return this.activities.move(userId, tripId, body.dayIndex, body.ids);
+  }
+
+  /** Aplica o roteiro montado automaticamente (depois da prévia na tela). */
+  @Put('plan')
+  applyPlan(
+    @CurrentUser('id') userId: string,
+    @Param('tripId', id) tripId: string,
+    @Body({ schema: applyPlanSchema }) body: ApplyPlanData,
+  ): Promise<Activity[]> {
+    return this.activities.applyPlan(userId, tripId, body);
   }
 
   @Patch(':activityId')

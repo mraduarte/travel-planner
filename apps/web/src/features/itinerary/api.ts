@@ -1,5 +1,6 @@
 import type {
   Activity,
+  ApplyPlanInput,
   CreateActivityInput,
   RouteQuery,
   RouteResult,
@@ -63,6 +64,14 @@ export function useActivityMutations(tripId: string) {
       mutationFn: (id: string) => apiRequest<void>(`${base}/${id}`, { method: 'DELETE' }),
       onSuccess: invalidate,
       onError: (e) => toastError(e),
+    }),
+    applyPlan: useMutation({
+      mutationFn: (plan: ApplyPlanInput) =>
+        apiRequest<Activity[]>(`${base}/plan`, { method: 'PUT', body: plan }),
+      onSuccess: (list) => {
+        queryClient.setQueryData(key, list);
+        return invalidate();
+      },
     }),
     pay: useMutation({
       mutationFn: (id: string) =>

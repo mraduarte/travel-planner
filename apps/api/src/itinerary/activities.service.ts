@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import type {
   Activity,
+  ApplyPlanData,
   CreateActivityData,
   PayActivityData,
   UpdateActivityData,
@@ -301,6 +302,51 @@ export class ActivitiesService {
           .update(activities)
           .set({ dayIndex, position: positions[i]! })
           .where(eq(activities.id, id));
+      }
+    });
+    await this.touch(tripId);
+    return this.list(userId, tripId);
+  }
+
+  /**
+   * Aplica o plano do montador numa transação: cada dia recebe a ordem informada
+   * (o que já estava no dia e não veio na lista vai para o fim) e os horários sugeridos.
+   */
+  async applyPlan(userId: string, tripId: string, plan: ApplyPlanData): Promise<Activity[]> {
+    await this.access.getOwned(userId, tripId);
+    const ids = [...new Set([...plan.days.flatMap((d) => d.ids), ...plan.times.map((t) => t.id)])];
+    const all = await this.db
+      .select({ id: activities.id, dayIndex: activities.dayIndex, position: activities.position })
+      .from(activities)
+      .where(eq(activities.tripId, tripId));
+    const known = new Set(all.map((a) => a.id));
+    if (ids.some((id) => !known.has(id)))
+      throw badRequest('Alguma atividade não pertence a esta viagem', 'days');
+    const listed = new Set(plan.days.flatMap((d) => d.ids));
+    if (listed.size !== plan.days.reduce((s, d) => s + d.ids.length, 0)) {
+      throw badRequest('Uma atividade aparece em mais de um dia', 'days');
+    }
+
+    await this.db.transaction(async (tx) => {
+      for (const day of plan.days) {
+        const leftovers = all
+          .filter((a) => a.dayIndex === day.dayIndex && !listed.has(a.id))
+          .sort((x, y) => (x.position < y.position ? -1 : 1))
+          .map((a) => a.id);
+        const order = [...day.ids, ...leftovers];
+        const positions = positionsFor(order.length);
+        for (const [i, id] of order.entries()) {
+          await tx
+            .update(activities)
+            .set({ dayIndex: day.dayIndex, position: positions[i]! })
+            .where(eq(activities.id, id));
+        }
+      }
+      for (const t of plan.times) {
+        await tx
+          .update(activities)
+          .set({ startTime: t.startTime ?? null, endTime: t.endTime ?? null })
+          .where(eq(activities.id, t.id));
       }
     });
     await this.touch(tripId);
